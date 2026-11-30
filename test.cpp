@@ -20,6 +20,7 @@
 #include <vector>
 #include "zqloader.h"
 #include "memoryblock.h"
+#include "spectrum_screen.h"
 
 template <class TIterator>
 uint16_t Crc16(TIterator p_begin, TIterator p_end)
@@ -161,10 +162,11 @@ uint16_t Test(TurboBlocks& p_blocks, const fs::path &p_filename)
     block.LoadFromFile(p_filename);
     auto filelen = block.size();
 
+    // (see label datablock at zqloader_test.z80asm)
     block.push_back(0_byte);        // make space for length filled in later, see below **
     block.push_back(0_byte);        // ,,
-
-    block.push_back(0x10_byte);     // poly
+     
+    block.push_back(0x10_byte);     // poly (see label poly at zqloader_test.z80asm)
     block.push_back(0x21_byte);     // poly
 
     auto codelen = block.size();
@@ -313,6 +315,34 @@ uint16_t Test(TurboBlocks& p_blocks, const fs::path &p_filename)
     p_blocks.AddMemoryBlock({std::move(block), uint16_t(16384)});
     return 0;
 #endif
+#if 0
+    // all white/0
+    (void)p_filename;
+    p_blocks.SetCompressionType(CompressionType::none);
+    // screen pattern
+    DataBlock block;
+    while (block.size() < 6 * 1024)
+    {
+        block.push_back(0_byte);
+    }
+    std::cout << "Size = " << block.size() << std::endl;
+    p_blocks.AddMemoryBlock({ std::move(block), uint16_t(16384) });
+    return 0;
+#endif
+#if 0
+    // all black/255
+    (void)p_filename;
+    p_blocks.SetCompressionType(CompressionType::none);
+    // screen pattern
+    DataBlock block;
+    while (block.size() < 6 * 1024)
+    {
+        block.push_back(255_byte);
+    }
+    std::cout << "Size = " << block.size() << std::endl;
+    p_blocks.AddMemoryBlock({ std::move(block), uint16_t(16384) });
+    return 0;
+#endif
 #if 1
     (void)p_filename;
     p_blocks.SetCompressionType(CompressionType::none);
@@ -332,14 +362,21 @@ uint16_t Test(TurboBlocks& p_blocks, const fs::path &p_filename)
             block.push_back(0b01010101_byte);
         //  block.push_back(0b11001100_byte);
     }
+    using namespace spectrum::screen;
+    Attr a{};
+    a.attr.ink = Attr::Color::blue;
+    a.attr.bright = true;
+    for (int n = 0; n < 32; n++)
+    {
+        block.push_back(a.byte);      // Append 32 blue ink attributes
+    }
+
     //DataBlock attr;
     //attr.resize(768);
     //ZQLoader::WriteTextToAttr(attr, "Test", 0x01_byte, false, 0);
     //block.insert(block.end(), attr.begin(), attr.end());
     std::cout << "Size = " << block.size() << std::endl;
-    //  TurboBlocks tblocks(p_loader_length, CompressionType::none);
     p_blocks.AddMemoryBlock({std::move(block), uint16_t(16384)});
-    //  p_blocks.MoveToLoader(spectrumloader);
     return 0;
 #endif
 #if 0

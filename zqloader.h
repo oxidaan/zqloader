@@ -173,7 +173,7 @@ public:
     ZQLoader& SetOnDone(DoneFun p_fun);
 
     ///  Get miniadio native device sample rate
-    uint32_t GetDeviceSampleRate() const;
+    static uint32_t GetDeviceSampleRate();
 
     const LoaderParameters &GetLoaderParameters() const;
 

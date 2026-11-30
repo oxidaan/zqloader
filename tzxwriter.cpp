@@ -332,7 +332,7 @@ void TzxWriter::WritePulsers(const Pulsers& p_pulsers, std::ostream& p_stream,  
             IsZqLoaderTurboData(*current))
         {
             // A zqloader turboblock, when leader is is the header, else the data.
-            if(prevprev && IsPulserLeader(*prevprev))
+            if (prevprev && IsPulserLeader(*prevprev))
             {
                 zqblocks++;
                 std::cout << "Block # " << zqblocks << " (ZQLoader header) ";
@@ -341,7 +341,7 @@ void TzxWriter::WritePulsers(const Pulsers& p_pulsers, std::ostream& p_stream,  
             {
                 std::cout << "Block # " << zqblocks << " (ZQLoader data) ";
             }
-            WriteAsZqLoaderTurboData(p_stream, dynamic_cast<const TonePulser *>( prevprev ), *dynamic_cast<const TonePulser *>( prev ), *dynamic_cast<const DataPulser *>( current ));
+            WriteAsZqLoaderTurboData(p_stream, dynamic_cast<const TonePulser*>(prevprev), *dynamic_cast<const TonePulser*>(prev), *dynamic_cast<const DataPulser*>(current));
 
             prev    = nullptr;
             current = nullptr;
@@ -696,34 +696,34 @@ void TzxWriter::WriteAsTurboData(std::ostream& p_stream, const TonePulser &p_pil
 // *2) add an egde before the eobd at the last bit
 // *3) To compensate for 1 add an egde at end of msync (by adding 1 extra t state)  ->  npp +=1
 // *4) Only write edge at end of minisync after a leader+ls (so when writing header block)
-void TzxWriter::WriteAsZqLoaderTurboData(std::ostream &p_stream, const TonePulser *p_leader, const TonePulser &p_sync, const DataPulser &p_data)
+void TzxWriter::WriteAsZqLoaderTurboData(std::ostream &p_stream, const TonePulser *p_leader_tone, const TonePulser &p_sync, const DataPulser &p_data)
 {
     const auto &one_pattern  = p_data.GetOnePattern();
     const auto &zero_pattern = p_data.GetZeroPattern();
     const auto  data_size    = p_data.GetTotalSize(); // # bytes
     auto delay_after_byte    = p_data.GetExtraDelayAfterByte();
 
-    const TonePulser *leader = p_leader ? IsPulserLeader(*p_leader) ? p_leader : nullptr : nullptr;
+    const TonePulser *leader_tone = p_leader_tone ? IsPulserLeader(*p_leader_tone) ? p_leader_tone : nullptr : nullptr;
 
     WriteBinary(p_stream, TzxBlockType::GeneralizedDataBlock);
 
     GeneralizedDataBlock generalized_data_block{};
     generalized_data_block.pause = 0;
 
-    generalized_data_block.totp  = leader ? 2 : 1;               // a pilot + sync OR just a sync (then its the minisync)
-    generalized_data_block.asp = 2;// leader ? 2 : 1;            // #symbol defs. a symbol for pilot + sync OR just a sync (then its the minisync)
+    generalized_data_block.totp  = leader_tone ? 2 : 1;               // a pilot + sync OR just a sync (then its the minisync)
+    generalized_data_block.asp = 2;// leader_tone ? 2 : 1;            // #symbol defs. a symbol for pilot + sync OR just a sync (then its the minisync)
                                                                  // For rtzx needs to be a power of 2.
 
     if(!delay_after_byte)
     {
-        generalized_data_block.npp  = BYTE(std::max(leader ? leader->GetPattern().size() : 0, p_sync.GetPattern().size()));
+        generalized_data_block.npp  = BYTE(std::max(leader_tone ? leader_tone->GetPattern().size() : 0, p_sync.GetPattern().size()));
         generalized_data_block.npd  = BYTE(std::max(zero_pattern.size(), one_pattern.size())); // should be 1 for zqloader turbo blocks
         generalized_data_block.asd  = 2;               // we have a pattern for 0 and for 1
         generalized_data_block.totd = DWORD(data_size * 8);  // so # bits
     }
     else
     {
-        generalized_data_block.npp  = BYTE(std::max(leader ? leader->GetPattern().size() : 0, 1 + p_sync.GetPattern().size()));    // add  1 + for *3)
+        generalized_data_block.npp  = BYTE(std::max(leader_tone ? leader_tone->GetPattern().size() : 0, 1 + p_sync.GetPattern().size()));    // add  1 + for *3)
         generalized_data_block.npd  = 1 + BYTE(std::max(8 * zero_pattern.size(), 8 * one_pattern.size())); // should be 8 -> 9 add 1 + for *2)
         generalized_data_block.asd  = 0;               // 0=256! we have a pattern for 256 byte values
         generalized_data_block.totd = DWORD(data_size);      // so # bytes
@@ -735,18 +735,19 @@ void TzxWriter::WriteAsZqLoaderTurboData(std::ostream &p_stream, const TonePulse
 #endif
     WriteBinary(p_stream, generalized_data_block);
 
-    // totp = 2 (leader+sync) or 1 (just sync)
+    // totp = 2 (leadertone + sync) or 1 (just sync) 
+    // where sync=leader-sync + minisync or just minisync
     if(generalized_data_block.totp > 0)                           // "This field is present only if TOTP>0"
     {
-        // Write pulse-symbol definitions, should be 2 or 1 but best have it to be power of 2.
+        // Write pulse-symbol definitions, should be 2 (leader-tone + syncs) or 1 (minisync) but best have it to be power of 2.
         // Rest is padded with 0.
         for(int asp = 0; asp < generalized_data_block.asp; asp++)
         {
             DebugLog("\n| Symdef: ");
             GeneralizedDataBlock::SymDef symdef{};
-            if(leader)
+            if(leader_tone)
             {
-                // egde when a leader is present (so is ZQLoader header data block)
+                // egde when a leader tone is present (so is ZQLoader header data block)
                 symdef.m_edge = Edge::toggle;   // <- edge for leader-sync
             }
             else
@@ -755,20 +756,21 @@ void TzxWriter::WriteAsZqLoaderTurboData(std::ostream &p_stream, const TonePulse
                 symdef.m_edge = Edge::no_change;
             }
             WriteBinary(p_stream, symdef);
+            // Write pulse_lengths for symdef
             for(int npp = 0; npp < generalized_data_block.npp; npp++)      
             {
-                bool is_leader = ( asp == 0 && leader );        // when there is a leader then the first symbol is the leader.
-                const auto &pattern =  is_leader ? leader->GetPattern() : p_sync.GetPattern();
-                if(!is_leader && delay_after_byte)
+                bool is_leader_tone = ( asp == 0 && leader_tone);        // when there is a leader then the first symbol is the leader tone.
+                const auto &pattern = is_leader_tone ? leader_tone->GetPattern() : p_sync.GetPattern();
+                if(!is_leader_tone && delay_after_byte)
                 {
-                    // write the pattern for the sync
+                    // write the pattern for the sync (+ minisync)
                     WriteBinary(p_stream, ( npp < pattern.size()) ? WORD(pattern[npp]) :
-                                          ( npp == pattern.size()) ? WORD(1)  : // <- this is *3) extra egde at end of msync
-                                            WORD(0));
+                                          ( npp == pattern.size()) ? WORD(1)  : // Should be 1 <- this is *3) extra egde at end of msync
+                                            WORD(0));                           // ^fuse/tap2wav does not handle this correctly!
                 }
                 else
                 {
-                    // write the pattern for the leader
+                    // write the pattern for the leader tone or sync + minisync
                     WriteBinary(p_stream, ( npp < pattern.size()) ? WORD(pattern[npp]) : WORD(0));
                 }
             }
@@ -779,9 +781,9 @@ void TzxWriter::WriteAsZqLoaderTurboData(std::ostream &p_stream, const TonePulse
             DebugLog("\n| Prle: ");
             GeneralizedDataBlock::Prle prle {};
             prle.m_symbol      = BYTE(totp);
-            bool is_leader = ( totp == 0 && leader );
+            bool is_leader = ( totp == 0 && leader_tone);
             prle.m_repetitions = WORD(is_leader ?
-                                      leader->GetMaxPulses() / leader->GetPattern().size()
+                                      leader_tone->GetMaxPulses() / leader_tone->GetPattern().size()
                                         : 1);
             WriteBinary(p_stream, prle);
         }

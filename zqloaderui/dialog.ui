@@ -121,7 +121,11 @@
             <number>4</number>
            </property>
            <item row="2" column="2" colspan="5">
-            <widget class="LineEdit" name="lineEditZxFilename"/>
+            <widget class="LineEdit" name="lineEditZxFilename">
+             <property name="toolTip">
+              <string>Optional first name as in LOAD &quot;somename&quot;</string>
+             </property>
+            </widget>
            </item>
            <item row="7" column="1" colspan="8">
             <widget class="Line" name="line_2">
@@ -147,7 +151,8 @@
            <item row="8" column="2" colspan="5">
             <widget class="LineEdit" name="lineEditOutputFile">
              <property name="toolTip">
-              <string>To write an output file instead of playing sound enter .wav or .tzx output file here. Leave emtpy for normal usage (playing audio) If you enter *.wav or *.txt the * will be automatically replaced by the base name of the 'Turbo speed file'</string>
+              <string>To write an output file instead of playing sound enter .wav or .tzx output file here. Leave emtpy for normal usage (playing audio)
+If you enter *.wav or *.txt the * will be automatically replaced by the base name of the 'Turbo speed file'</string>
              </property>
             </widget>
            </item>
@@ -203,7 +208,7 @@
            <item row="0" column="2" colspan="5">
             <widget class="LineEdit" name="lineEditNormalFile">
              <property name="toolTip">
-              <string>Enter a file here that will be loaded at normal speed. By default this is the ZQ Loader itself.</string>
+              <string>Enter a file here that will be loaded at normal speed. Leave empty to use a version of ZQLoader.</string>
              </property>
             </widget>
            </item>
@@ -462,7 +467,11 @@ li.checked::marker { content: &quot;\2612&quot;; }
             </widget>
            </item>
            <item row="0" column="3" colspan="4">
-            <widget class="LineEdit" name="lineEditSampleRate"/>
+            <widget class="LineEdit" name="lineEditSampleRate">
+             <property name="toolTip">
+              <string>Audio sample rate. Leave empty for device default.</string>
+             </property>
+            </widget>
            </item>
            <item row="40" column="3">
             <widget class="QCheckBox" name="checkBoxFunAttribs">
@@ -1111,10 +1120,18 @@ li.checked::marker { content: &quot;\2612&quot;; }
             </widget>
            </item>
            <item row="0" column="1" colspan="5">
-            <widget class="LineEdit" name="lineEditVideoFile"/>
+            <widget class="LineEdit" name="lineEditVideoFile">
+             <property name="toolTip">
+              <string>To have 'live' (...) video on ZX spectrum. Enter a filename here or 'camera' for webcam.</string>
+             </property>
+            </widget>
            </item>
            <item row="2" column="1" colspan="5">
-            <widget class="LineEdit" name="lineEditImageDir"/>
+            <widget class="LineEdit" name="lineEditImageDir">
+             <property name="toolTip">
+              <string>To have images as dia show on ZX spectrum.</string>
+             </property>
+            </widget>
            </item>
            <item row="3" column="1">
             <widget class="QCheckBox" name="checkBoxUseGrayScale">

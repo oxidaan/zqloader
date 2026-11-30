@@ -46,6 +46,7 @@
     <ClInclude Include="turboblock.h" />
     <ClInclude Include="tzxwriter.h" />
     <ClInclude Include="loaderparameters.h" />
+    <ClInclude Include="spectrum_screen.h" />
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="z80\zqloader_test.z80asm">

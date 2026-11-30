@@ -22,7 +22,6 @@
 #include "memoryblock.h"
 #include <QMessageBox>
 
-
 #include "spectrum_consts.h"
 #include "loader_defaults.h"        // consts with default settings for ZQLoader
 #include "widgetstreambuffer.h"
@@ -32,13 +31,6 @@
 #include <qevent.h>
 namespace fs = std::filesystem;
 
-constexpr const char *DefaultNormalFilename = "[Leave empty to use a version of zqloader (any other file will be loaded at normal speed) ]";
-constexpr const char *DefaultZxFilename = "[Optional first name as in LOAD \"somename\"]";
-constexpr const char *DefaultTurboFilename = "[Select a file to speed load here, a game for example.]";
-constexpr const char *DefaultOutputFilename = "[To write an output file instead of playing sound enter a .wav or .tzx output file here. Leave empty for normal usage (playing audio)]";
-constexpr const char *DefaultVideoFile = "[To have 'live' (...) video on ZX spectrum. Enter a filename here or 'camera' for webcam.]";
-constexpr const char *DefaultImageDir = "[To have images as dia show on ZX spectrum.]";
-constexpr const char* DefaultSampleRate = "[Device default]";
 
 // Make given QLineEdit black and normal font
 inline void MakeBlack(QLineEdit *p_line_edit)
@@ -73,11 +65,12 @@ inline void FocusIn(QLineEdit *p_line_edit)
 }
 
 // Set tip-text when empty and make gray
-inline void FocusOut(QLineEdit *p_line_edit, const char *p_tip_text)
+inline void FocusOut(QLineEdit *p_line_edit)//, const char *p_tip_text)
 {
     if(p_line_edit->text().isEmpty() || p_line_edit->text()[0] == '[')
     {
-        p_line_edit->setText(p_tip_text);
+        QString tooltip = p_line_edit->toolTip().section('\n', 0, 0);
+        p_line_edit->setText("[" + tooltip + "]");
         MakeGray(p_line_edit);
     }
     else
@@ -375,24 +368,25 @@ public:
 
 
         // For tip text at lineedits when empty
-        auto ConnectLineEditFocus = [](LineEdit* p_line_edit, const char* p_tip_text)
+        auto ConnectLineEditFocus = [](LineEdit* p_line_edit)
             {
                 connect(p_line_edit, &LineEdit::signalFocusIn, [=]
                 {
-                        FocusIn(p_line_edit);
+                    FocusIn(p_line_edit);
                 });
                 connect(p_line_edit, &LineEdit::signalFocusOut, [=]
                 {
-                        FocusOut(p_line_edit, p_tip_text);
+                    FocusOut(p_line_edit);
                 });
             };
-        ConnectLineEditFocus(ui->lineEditNormalFile, DefaultNormalFilename);
-        ConnectLineEditFocus(ui->lineEditTurboFile, DefaultTurboFilename);
-        ConnectLineEditFocus(ui->lineEditZxFilename, DefaultZxFilename);
-        ConnectLineEditFocus(ui->lineEditOutputFile, DefaultOutputFilename);
-        ConnectLineEditFocus(ui->lineEditVideoFile, DefaultVideoFile);
-        ConnectLineEditFocus(ui->lineEditImageDir, DefaultImageDir);
-        ConnectLineEditFocus(ui->lineEditSampleRate, DefaultSampleRate);
+        ConnectLineEditFocus(ui->lineEditNormalFile);
+        ConnectLineEditFocus(ui->lineEditTurboFile);
+        ConnectLineEditFocus(ui->lineEditZxFilename);
+        ConnectLineEditFocus(ui->lineEditOutputFile);
+        ConnectLineEditFocus(ui->lineEditVideoFile);
+        ConnectLineEditFocus(ui->lineEditImageDir);
+        ConnectLineEditFocus(ui->lineEditSampleRate);
+        ui->lineEditSampleRate->setToolTip(ui->lineEditSampleRate->toolTip() + " (" + QString::number(m_zqloader.GetDeviceSampleRate()) + ")");
 
 
 
@@ -592,6 +586,9 @@ private:
         m_zqloader.Stop();
         SetState(State::Idle);
         LoaderParametersToUi(LoaderParameters{});
+        ui->lineEditWantedZeroCyclii->setText(QString::number(loader_defaults::wanted_zero_cyclii));
+        ui->lineEditWantedOneCyclii->setText(QString::number(loader_defaults::wanted_one_cyclii));
+        ui->horizontalSliderSpeed->setValue(0);
         ui->lineEditNormalFile->setText("");            // zqloader
         ui->lineEditNormalFile->signalFocusOut();       // also gives correct tip-text
   
@@ -826,15 +823,6 @@ private:
 
 
         ui->lineEditClock->setText(QString::number(p_loaderparameters.spectrum_clock));
-
-        //ui->comboBoxBorderColor->setCurrentIndex(loader_defaults::io_init_value & 0b00000111);
-        //ui->checkBoxOutMic->setChecked(bool(loader_defaults::io_init_value & 0b00001000));
-        //ui->checkBoxOutEar->setChecked(bool(loader_defaults::io_init_value & 0b00010000));
-
-        //ui->lineEditBorderToggle->setText(QString::number(loader_defaults::io_xor_value & 0b00000111));
-        //ui->checkBoxToggleMic->setChecked(bool(loader_defaults::io_xor_value & 0b00001000));
-        //ui->checkBoxToggleEar->setChecked(bool(loader_defaults::io_xor_value & 0b00010000));
-        //ui->checkBoxUseStandardClockForRom->setChecked(false);
 
 
         ui->comboBoxLoaderLocation->setCurrentIndex(p_loaderparameters.loader_copy_start == 0 ? 0 : 2);     // automatic.

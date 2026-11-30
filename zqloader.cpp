@@ -586,6 +586,12 @@ This can be given at commandline or the 2nd filename at the dialog.
 Else the ZX Spectrum will not do anything after loading the turbo loader, except waiting.
 )");
         }
+        if (GetOutputFilename() == m_turbo_filename)
+        {
+            throw std::runtime_error(1 + &*R"(
+Output file is the same file as the turbo file.
+)");
+        }
         if(m_spectrumloader.GetDurationInTStates() == 0)
         {
             throw std::runtime_error(1 + &*R"(
@@ -960,10 +966,17 @@ ZQLoader& ZQLoader::SetOnDone(DoneFun p_fun)
 }
 
 
-
-uint32_t ZQLoader::GetDeviceSampleRate() const
+/* static */
+uint32_t ZQLoader::GetDeviceSampleRate() 
 {
-    return SampleSender::GetDeviceSampleRate();
+    try
+    {
+        return SampleSender::GetDeviceSampleRate();
+    }
+    catch (...)
+    {
+        return 0;
+    }
 }
 
 const LoaderParameters& ZQLoader::GetLoaderParameters() const
