@@ -328,6 +328,14 @@ private:
     // else use classic algorithm
     void WriteTzxFile(std::ostream& p_filewrite, bool p_how) const
     {
+        std::cout << 1 + &*R"(
+<h1>Warning: ZQLoader needs TZX 'GeneralizedDatablock' and that is a disaster! There are no tools out there that
+can reliably read them. Most simulators make a mess of it. Some accept it only at very low speed, other some simualors crash,
+some only accept it when there is a obvious error in the tzx file - doesn't make sense. 
+Also there are no tools than can play it back as sound. So writing a tzx file makes no
+sense. It is basically just garbage. Sorry.</h1>)";
+
+
         extern const char* GetVersion();
         TzxWriter::WriteBegin(p_filewrite);
         TzxWriter::WriteInfo(p_filewrite, std::string("File written by ZQLoader version ") + GetVersion());
