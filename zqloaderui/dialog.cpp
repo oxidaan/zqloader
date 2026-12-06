@@ -303,6 +303,7 @@ public:
         // Speed slider dragged/changed
         connect(ui->horizontalSliderSpeed, &QSlider::valueChanged, [this](int value)
         {
+            ui->horizontalSliderSpeed->setStyleSheet("");
             CalculateLoaderParametersFromSlider(value);
         });
 
@@ -666,6 +667,7 @@ private:
             std::string zxfilename = ui->lineEditZxFilename->text().toStdString();
             m_zqloader.SetNormalFilename(normal_filename, zxfilename[0] == '[' ? "" : zxfilename);
             m_zqloader.SetTurboFilename(turbo_filename, zxfilename[0] == '[' ? "" : zxfilename);
+            LoaderParametersToUi(m_zqloader.GetLoaderParameters());
 
 
             SetState(State::Playing);
@@ -674,7 +676,6 @@ private:
             {
                 ui->progressBar->setFormat("Done");
                 SetState(State::Idle);
-                LoaderParametersToUi(m_zqloader.GetLoaderParameters());
                 m_zqloader.Reset();
             }
         }
@@ -835,6 +836,9 @@ private:
                 
         ui->lineEditUSR->setText((p_loaderparameters.when_done_return_to_basic == false && p_loaderparameters.when_done_call_usr != 0) ?
                 QString::number(p_loaderparameters.when_done_call_usr) : "");
+        ui->horizontalSliderSpeed->setValue(0);
+        ui->horizontalSliderSpeed->setStyleSheet("QSlider::handle { background: transparent; border: none; }");
+
 
     }
 
@@ -1201,21 +1205,6 @@ private:
         if(one_tstates < (zero_tstates + loader_tstates::wait_for_edge_loop_duration))
         {
             throw std::runtime_error("'one_tstates' to small, minimum is " + std::to_string(zero_tstates + loader_tstates::wait_for_edge_loop_duration));
-        }
-
-        fs::path filename1 = ui->lineEditNormalFile->text().toStdString();
-        fs::path filename2 = ui->lineEditTurboFile->text().toStdString();
-        if(ZQLoader::FileIsZqLoader(filename1) && (filename2.empty() || filename2.string()[0] == '['))
-        {
-            throw std::runtime_error("Please give a file to turbo load");
-        }
-        if(!ZQLoader::FileIsZqLoader(filename1) && !std::filesystem::exists(filename1))
-        {
-            throw std::runtime_error("File " + filename1.string() + " not found");
-        }
-        if(ZQLoader::FileIsZqLoader(filename1) && !std::filesystem::exists(filename2) && filename2 != "testdata")
-        {
-            throw std::runtime_error("Turbo File " + filename2.string() + " not found");
         }
 
     }

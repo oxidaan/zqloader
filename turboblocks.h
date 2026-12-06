@@ -35,7 +35,7 @@ class TurboBlocks
 public:
 
     /// CTORs
-    TurboBlocks();
+    TurboBlocks(LoaderParameters &p_params);
     TurboBlocks(TurboBlocks &&) noexcept;
     TurboBlocks(const TurboBlocks &) = delete;
 
@@ -85,36 +85,6 @@ public:
     /// Call after Finalize.
     /// no-op when there are no blocks.
     TurboBlocks& MoveToLoader(SpectrumLoader& p_spectrumloader, bool p_is_fun_attribute = false);
-
-
-    /// Set durations in T states for zero and one pulses.
-    /// When 0 keep defaults.
-    TurboBlocks& SetDurations(int p_zero_duration, int p_one_duration, int p_end_of_byte_delay);
-
-
-
-    /// Set this ZQLoader parameter
-    /// When 0 keep defaults.
-    TurboBlocks& SetBitLoopMax(int p_value);
-
-
-    /// Set this ZQLoader parameter
-    /// When 0 keep defaults.
-    TurboBlocks& SetZeroMax(int p_value);
-
-    /// Set this ZQLoader parameter
-    TurboBlocks& SetIoValues(int p_io_init_value, int p_io_xor_value);
-
-    /// Set compression type.
-    TurboBlocks& SetCompressionType(CompressionType p_compression_type);
-
-    /// Set DeCompression speed (kb/sec). Determines how long to wait after block.
-    TurboBlocks& SetDeCompressionSpeed(int p_kb_per_sec);
-
-    // Pause after loading zqloader itself (give BASIC some time)
-    TurboBlocks& SetInitialWait(std::chrono::milliseconds p_initial_wait);
-
-
 
     /// Add just a header with a 'copy to screen' command (no data)
     /// Mainly for debugging!

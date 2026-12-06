@@ -41,6 +41,10 @@ struct LoaderParameters
     uint16_t                    loader_copy_start = 0;         // start of free space were our loader can be copied to, begins with stack, then Control code copied from basic
     bool                        skip_pilots = false;
 
+    bool                        use_fun_attribs = false;
+
+
+
 public:
     std::string GetDebugString() const
     {
@@ -78,13 +82,14 @@ public:
         WRITE_CMD(when_done_return_to_basic);
         WRITE_CMD(loader_copy_start);
         WRITE_CMD(skip_pilots);
+        WRITE_CMD(use_fun_attribs);
     #undef WRITE_CMD
         return ss.str();
     }
 
 
     // Read/serialize.
-    // Only changes found.actually read parameters
+    // Only changes actually found parameters
     void FromString(const std::string& p_string)
     {
     #define READ_CMD(what)  \
@@ -128,6 +133,8 @@ public:
             READ_CMD(when_done_return_to_basic);
             READ_CMD(loader_copy_start);
             READ_CMD(skip_pilots);
+            READ_CMD(use_fun_attribs);
+
                 
         }
     #undef READ_CMD

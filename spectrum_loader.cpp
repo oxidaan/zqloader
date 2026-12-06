@@ -98,7 +98,7 @@ SpectrumLoader &SpectrumLoader::WritePulsersAsTzx(std::ostream& p_filewrite, uin
     return const_cast<SpectrumLoader & >(*this);
 }
 /// Write as tzx file to given stream
-/// Classic algorithm - needs TState duration
+/// Classic/compact algorithm
 SpectrumLoader& SpectrumLoader::WritePulsersAsTzx(std::ostream& p_filewrite) const
 {
     TzxWriter::WritePulsers(m_standby_pulsers, p_filewrite, m_tstate_dur);

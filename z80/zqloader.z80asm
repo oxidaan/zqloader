@@ -56,11 +56,11 @@ UPPER_TOP               EQU 0xFFFF      // last used location after loader code 
 //----------------------------------------------------------------------------
 LEADER_MIN_EDGES        EQU 200         // Minimum edges a leader need to have to be accepted
 
-LEADER_MAX              EQU 14          // a valid leader pulse is between LEADER_MAX and LEADER_MIN
+LEADER_MAX              EQU 14          // a valid leader pulse is between LEADER_MAX and LEADER_MIN (Was 12)
 LEADER_MIN              EQU 8           // Min # IN's done before edge
 
 //SYNC_MAX                EQU LEADER_MIN-1 //  a sync is between SYNC_MIN and SYNC_MAX
-SYNC_MIN                EQU 3           
+SYNC_MIN                EQU 3            // (was 4)
 
 ONE_MAX                 EQU 12          // max cycles a 1 should take, else timeout error (can be overwritten at c++ at BIT_LOOP_MAX)
 ZERO_MAX                EQU 3           // max #INS to see a 'zero' (else 'one') (can be overwritten at c++ at BIT_ONE_THESHLD; (BIT_ONE_THESHLD=ONE_MAX-ZERO_MAX)

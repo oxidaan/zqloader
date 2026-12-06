@@ -106,20 +106,8 @@ public:
         m_sample_sender.SetVolume(m_volume_left, m_volume_right);
     }
 
-    void SetSampleRate(uint32_t p_sample_rate)
-    {
-        auto loader_params = GetLoaderParameters();
-        loader_params.sample_rate = p_sample_rate;
-        m_turboblocks.SetLoaderParameters(loader_params);
-    }
 
 
-    void SetCatchUp(bool p_catch_up)
-    {
-        auto loader_params = GetLoaderParameters();
-        loader_params.catch_up = p_catch_up;
-        m_turboblocks.SetLoaderParameters(loader_params);
-    }
 
     /// Set spectrum clock frequency -> m_spectrumloader
     void SetSpectrumClock(int p_spectrum_clock)
@@ -131,6 +119,7 @@ public:
         {
             throw std::runtime_error("Invalid value (" + std::to_string(p_spectrum_clock) + ") for ZX Spectrum clock Frequeny");
         }
+        m_loader_parameters.spectrum_clock = p_spectrum_clock;
         m_spectrumloader.SetTstateDuration(1s / double(p_spectrum_clock));
     }
 
@@ -181,9 +170,9 @@ public:
         m_is_busy = true;
     }
 
-    const LoaderParameters &GetLoaderParameters() const
+    static const LoaderParameters &GetLoaderParameters() 
     {
-        return m_turboblocks.GetLoaderParameters();
+        return m_loader_parameters;
     }
 
     /// Run it (go pressed)
@@ -313,7 +302,7 @@ public:
 
     void SetLoaderCopyTarget(uint16_t p_address)
     {
-        m_new_loader_location = p_address;
+        m_loader_parameters.loader_copy_start = p_address;
         if(p_address != 0)      // fixed address (not automatic)
         {
             m_turboblocks.SetLoaderCopyTarget(p_address);
@@ -329,12 +318,12 @@ private:
     void WriteTzxFile(std::ostream& p_filewrite, bool p_how) const
     {
         std::cout << 1 + &*R"(
-<h1>Warning: ZQLoader needs the TZX `Generalized Data Block`, and that is a disaster!
-There are no tools out there that can reliably read them.
-Most simulators make a mess of it. Some only accept it at very low speeds, others crash, and
-some only accept it when there is an obvious error in the TZX file - which makes no sense.
-There are also no tools that can play it back as sound. So writing a TZX file makes no sense.
-It's basically just garbage. Sorry.</h1>)";
+<b>Warning: ZQLoader needs TZX 'GeneralizedDatablock' and that is a disaster! There are no tools out there that
+can reliably read them. Most simulators make a mess of it. Some accept it only at very low speed, other some simualors crash,
+some only accept it when there is a obvious error in the tzx file - doesn't make sense. 
+Also there are no tools than can play it back as sound. So writing a tzx file makes no
+sense. It is basically just garbage. Sorry.
+</b>)";
 
 
         extern const char* GetVersion();
@@ -425,20 +414,6 @@ It's basically just garbage. Sorry.</h1>)";
     }
 
 
-
-    static std::ofstream OpenFileToWrite(const fs::path &p_filename, bool p_allow_overwrite)
-    {
-        if (!p_allow_overwrite && std::filesystem::exists(p_filename))
-        {
-            throw std::runtime_error("File to write (" + p_filename.string() + ") already exists. Please remove first.");
-        }
-        std::ofstream filewrite(p_filename, std::ios::binary);
-        if (!filewrite)
-        {
-            throw std::runtime_error("Could not open file " + p_filename.string() + " for writing");
-        }
-        return filewrite;
-    }
 
 
 
@@ -535,9 +510,9 @@ It's basically just garbage. Sorry.</h1>)";
             {
                 std::cout << "<b>Warning: Number of found code blocks (" << m_turboblocks.size() << ") not equal to LOAD \"\" CODE statements in BASIC (" << tab_to_turbo_blocks.GetNumberLoadCode() << ")!</b>\n" << std::endl;
             }
-            auto size = m_turboblocks.Finalize(m_when_done_return_to_basic ? 0 :
-                                               m_when_done_call_usr == 0 ? tab_to_turbo_blocks.GetUsrAddress() :    // auto
-                                               m_when_done_call_usr,
+            auto size = m_turboblocks.Finalize(GetLoaderParameters().when_done_return_to_basic ? 0 :
+                                               GetLoaderParameters().when_done_call_usr == 0 ? tab_to_turbo_blocks.GetUsrAddress() :    // auto
+                                               GetLoaderParameters().when_done_call_usr,
                                                tab_to_turbo_blocks.GetClearAddress());
             if (size == 0)
             {
@@ -562,7 +537,7 @@ It's basically just garbage. Sorry.</h1>)";
         snapshot_regs_filename.replace_filename("snapshotregs");
         snapshot_regs_filename.replace_extension("bin");
         DataBlock regblock = LoadFromFile(snapshot_regs_filename);
-        snapshotloader.SetRegBlock(std::move(regblock)).MoveToTurboBlocks(m_turboblocks, m_new_loader_location, m_use_fun_attribs);
+        snapshotloader.SetRegBlock(std::move(regblock)).MoveToTurboBlocks(m_turboblocks, GetLoaderParameters().loader_copy_start, GetLoaderParameters().use_fun_attribs);
         m_turboblocks.Finalize(snapshotloader.GetUsrAddress(), 0, snapshotloader.GetLastOut7ffd());
     }
 
@@ -595,7 +570,8 @@ This can be given at commandline or the 2nd filename at the dialog.
 Else the ZX Spectrum will not do anything after loading the turbo loader, except waiting.
 )");
         }
-        if (GetOutputFilename() == m_turbo_filename)
+        std::error_code ec;
+        if (fs::equivalent(GetOutputFilename(), m_turbo_filename, ec))
         {
             throw std::runtime_error(1 + &*R"(
 Output file is the same file as the turbo file.
@@ -638,28 +614,40 @@ Please add a normal file and/or a turbo speed file.
         return m_output_filename;
     }
 
+    static std::ofstream OpenFileToWrite(const fs::path& p_filename, bool p_allow_overwrite)
+    {
+        if (!p_allow_overwrite && std::filesystem::exists(p_filename))
+        {
+            throw std::runtime_error("File to write (" + p_filename.string() + ") already exists. Please remove first.");
+        }
+        std::ofstream filewrite(p_filename, std::ios::binary);
+        if (!filewrite)
+        {
+            throw std::runtime_error("Could not open file " + p_filename.string() + " for writing");
+        }
+        return filewrite;
+    }
+
+
+
 private:
     friend class ZQLoader;
 
-    SpectrumLoader              m_spectrumloader;
-    TurboBlocks                 m_turboblocks;
-    SampleSender                m_sample_sender;
+    SpectrumLoader                          m_spectrumloader;
+    TurboBlocks                             m_turboblocks{ m_loader_parameters};
+    SampleSender                            m_sample_sender;
 
-    bool                        m_use_fun_attribs           = false;
-   
-
-    fs::path                    m_exe_path;                           // s/a argv[0]
-    Action                      m_action                    = Action::play_audio;
-    uint16_t                    m_when_done_call_usr        = 0;      // 0 is automatic
-    bool                        m_when_done_return_to_basic = false;
-    bool                        m_is_busy                   = false;
-    bool                        m_is_preloaded              = false;
-    DoneFun                     m_OnDone;                             // callback when done
-    std::chrono::milliseconds   m_time_needed{};
+    fs::path                                m_exe_path;                           // s/a argv[0]
+    Action                                  m_action                    = Action::play_audio;
+    bool                                    m_is_busy                   = false;
+    bool                                    m_is_preloaded              = false;
+    DoneFun                                 m_OnDone;                             // callback when done
+    std::chrono::milliseconds               m_time_needed{};
+    std::chrono::steady_clock::time_point   m_start_time{};
 
 private:
+    static LoaderParameters                 m_loader_parameters;
 
-    uint16_t                                m_new_loader_location = 0; // 0 = auto
     int                                     m_volume_left         = loader_defaults::volume_left;
     int                                     m_volume_right        = loader_defaults::volume_right;
     bool                                    m_allow_overwrite     = false; // see OpenFileToWrite
@@ -668,10 +656,10 @@ private:
     fs::path                                m_output_filename;             // writing wav or tzx
 
 
-    std::chrono::steady_clock::time_point   m_start_time{};
 }; // class ZQLoader::Impl
 
 
+LoaderParameters     ZQLoader::Impl::m_loader_parameters;
 
 ZQLoader::ZQLoader()
     :m_pimpl(new Impl())
@@ -718,13 +706,13 @@ ZQLoader& ZQLoader::SetVolume(int p_volume_left, int p_volume_right)
 
 ZQLoader& ZQLoader::SetSampleRate(uint32_t p_sample_rate)
 {
-    m_pimpl->SetSampleRate(p_sample_rate);
+    ZQLoader::Impl::m_loader_parameters.sample_rate = p_sample_rate;
     return *this;
 }
 
 ZQLoader& ZQLoader::SetCatchUp(bool p_catch_up)
 {
-    m_pimpl->SetCatchUp(p_catch_up);
+    ZQLoader::Impl::m_loader_parameters.catch_up = p_catch_up;
     return *this;
 }
 
@@ -732,7 +720,10 @@ ZQLoader& ZQLoader::SetCatchUp(bool p_catch_up)
 
 ZQLoader& ZQLoader::SetBitLoopMax(int p_value)
 {
-    m_pimpl->m_turboblocks.SetBitLoopMax(p_value);
+    if (p_value)
+    {
+        ZQLoader::Impl::m_loader_parameters.bit_loop_max = p_value;
+    }
     return *this;
 }
 
@@ -740,7 +731,10 @@ ZQLoader& ZQLoader::SetBitLoopMax(int p_value)
 
 ZQLoader& ZQLoader::SetZeroMax(int p_value)
 {
-    m_pimpl->m_turboblocks.SetZeroMax(p_value);
+    if (p_value)
+    {
+        ZQLoader::Impl::m_loader_parameters.zero_max = p_value;
+    }
     return *this;
 }
 
@@ -748,7 +742,8 @@ ZQLoader& ZQLoader::SetZeroMax(int p_value)
 
 ZQLoader& ZQLoader::SetIoValues(int p_io_init_value, int p_io_xor_value)
 {
-    m_pimpl->m_turboblocks.SetIoValues(p_io_init_value, p_io_xor_value);
+    ZQLoader::Impl::m_loader_parameters.io_init_value = p_io_init_value;
+    ZQLoader::Impl::m_loader_parameters.io_xor_value = (p_io_xor_value | 0b01000000);   // edge needs to be xored always (dialog does this too)
     return *this;
 }
 
@@ -756,7 +751,15 @@ ZQLoader& ZQLoader::SetIoValues(int p_io_init_value, int p_io_xor_value)
 
 ZQLoader& ZQLoader::SetDurations(int p_zero_duration, int p_one_duration, int p_end_of_byte_delay)
 {
-    m_pimpl->m_turboblocks.SetDurations(p_zero_duration, p_one_duration, p_end_of_byte_delay);
+    if (p_zero_duration != 0)
+    {
+        ZQLoader::Impl::m_loader_parameters.zero_duration = p_zero_duration;
+    }
+    if (p_one_duration != 0)
+    {
+        ZQLoader::Impl::m_loader_parameters.one_duration = p_one_duration;
+    }
+    ZQLoader::Impl::m_loader_parameters.end_of_byte_delay = p_end_of_byte_delay;      // can be zero as well
     return *this;
 }
 
@@ -764,7 +767,7 @@ ZQLoader& ZQLoader::SetDurations(int p_zero_duration, int p_one_duration, int p_
 
 ZQLoader& ZQLoader::SetCompressionType(CompressionType p_compression_type)
 {
-    m_pimpl->m_turboblocks.SetCompressionType(p_compression_type);
+    ZQLoader::Impl::m_loader_parameters.compression_type = p_compression_type;
     return *this;
 }
 
@@ -772,7 +775,10 @@ ZQLoader& ZQLoader::SetCompressionType(CompressionType p_compression_type)
 
 ZQLoader& ZQLoader::SetDeCompressionSpeed(int p_kb_per_sec)
 {
-    m_pimpl->m_turboblocks.SetDeCompressionSpeed(p_kb_per_sec);
+    if (p_kb_per_sec != 0)
+    {
+        ZQLoader::Impl::m_loader_parameters.decompression_speed = p_kb_per_sec;
+    }
     return *this;
 }
 
@@ -780,7 +786,7 @@ ZQLoader& ZQLoader::SetDeCompressionSpeed(int p_kb_per_sec)
 
 ZQLoader& ZQLoader::SetInitialWait(std::chrono::milliseconds p_initial_wait)
 {
-    m_pimpl->m_turboblocks.SetInitialWait(p_initial_wait);
+    ZQLoader::Impl::m_loader_parameters.initial_wait = p_initial_wait;
     return *this;
 }
 
@@ -835,7 +841,7 @@ ZQLoader& ZQLoader::SetLoaderCopyTarget(LoaderLocation p_where)
 
 ZQLoader& ZQLoader::SetFunAttribs(bool p_value)
 {
-    m_pimpl->m_use_fun_attribs = p_value;
+    ZQLoader::Impl::m_loader_parameters.use_fun_attribs = p_value;
     return *this;
 }
 
@@ -843,8 +849,8 @@ ZQLoader& ZQLoader::SetFunAttribs(bool p_value)
 
 ZQLoader& ZQLoader::SetWhenDoneDo(uint16_t p_value, bool p_return_to_basic)
 {
-    m_pimpl->m_when_done_return_to_basic = p_return_to_basic;
-    m_pimpl->m_when_done_call_usr        = p_value;
+    ZQLoader::Impl::m_loader_parameters.when_done_return_to_basic = p_return_to_basic;
+    ZQLoader::Impl::m_loader_parameters.when_done_call_usr        = p_value;
     return *this;
 }
 
@@ -988,9 +994,9 @@ uint32_t ZQLoader::GetDeviceSampleRate()
     }
 }
 
-const LoaderParameters& ZQLoader::GetLoaderParameters() const
+const LoaderParameters& ZQLoader::GetLoaderParameters()
 {
-    return m_pimpl->GetLoaderParameters();
+    return ZQLoader::Impl::GetLoaderParameters();
 }
 
 

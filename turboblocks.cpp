@@ -48,7 +48,10 @@ class TurboBlocks::Impl
     friend class TurboBlocks;       // TODO
 
 public:
-
+    Impl(LoaderParameters& p_params) :
+        m_loader_parameters(p_params)
+    {
+    }
     /// Load given file at normal speed, typically loads zqloader.tap.
     /// Add zqloader.tap file (normal speed).
     /// Patches zqloader.tap eg BIT_LOOP_MAX etc.
@@ -87,7 +90,7 @@ public:
     // Else get whatever was set before (snapshots do this)
     uint16_t GetLoaderCopyStart(const MemoryBlocks & p_memory_blocks) const
     {
-        if (m_loader_parameters.loader_copy_start == 0)
+        if (m_loader_copy_start == 0)
         {
             auto clear = m_symbols.GetSymbol("CLEAR");
             for (auto& block : p_memory_blocks)
@@ -104,7 +107,7 @@ public:
                 }
             }
         }
-        return m_loader_parameters.loader_copy_start;
+        return m_loader_copy_start;
     }
 
 
@@ -309,7 +312,7 @@ public:
            // std::cout << p_spectrumloader.GetDurationInTStates() << std::endl;
             p_spectrumloader.AddLeaderPlusData(std::move(m_zqloader_code), spectrum::tstate_quick_zero, 1500ms);
            // std::cout << p_spectrumloader.GetDurationInTStates() << std::endl;
-            m_pause_before = m_loader_parameters.initial_wait;
+            m_pause_before = GetLoaderParameters().initial_wait;
         }
 
 
@@ -318,7 +321,7 @@ public:
 
         for (auto& tblock : m_turbo_blocks)
         {
-            auto next_pause = tblock.EstimateHowLongSpectrumWillTakeToDecompress(m_loader_parameters.decompression_speed); // b4 because moved
+            auto next_pause = tblock.EstimateHowLongSpectrumWillTakeToDecompress(GetLoaderParameters().decompression_speed); // b4 because moved
             // TODO skip for now tblock.SetSkipPilot(p_is_fun_attribute);
             if (!p_is_fun_attribute)
             {
@@ -329,7 +332,7 @@ public:
                 }
                 tblock.DebugDump();
             }
-            std::move(tblock).MoveToLoader(p_spectrumloader, m_pause_before, m_loader_parameters.zero_duration, m_loader_parameters.one_duration, m_loader_parameters.end_of_byte_delay);
+            std::move(tblock).MoveToLoader(p_spectrumloader, m_pause_before, GetLoaderParameters().zero_duration, GetLoaderParameters().one_duration, GetLoaderParameters().end_of_byte_delay);
             m_pause_before = next_pause;
         }
         m_turbo_blocks.clear();
@@ -338,7 +341,7 @@ public:
 
 
 
- 
+ /*
     /// Set durations in T states for zero and one pulses.
     /// When 0 keep defaults.
     void SetDurations(int p_zero_duration, int p_one_duration, int p_end_of_byte_delay)
@@ -354,18 +357,17 @@ public:
         m_loader_parameters.end_of_byte_delay = p_end_of_byte_delay;      // can be zero as well
         // std::cout << "Around " << ( 1000ms / spectrum::tstate_dur ) / (( m_zero_duration + m_one_duration ) / 2 ) << " bps" << std::endl;
     }
-
+    */
 
 
     /// Add just a header with a 'copy to screen' command (no data)
     /// Mainly for debugging!
     void CopyLoaderTo(uint16_t p_value)
     {
-        m_loader_parameters.loader_copy_start = p_value;
+        m_loader_copy_start = p_value;
         TurboBlock empty;
         m_turbo_blocks.push_back(std::move(empty));
     }
-
 
 
     // Length needed when loader code needs to be moved away from BASIC location
@@ -409,10 +411,10 @@ private:
         else if (type == TapeBlockType::data)
         {
             m_zqloader_code = std::move(p_block);
-            SetDataToZqLoaderTap("BIT_LOOP_MAX", std::byte(m_loader_parameters.bit_loop_max));
-            SetDataToZqLoaderTap("BIT_ONE_THESHLD", std::byte(m_loader_parameters.bit_loop_max - m_loader_parameters.zero_max));
-            SetDataToZqLoaderTap("IO_INIT_VALUE", std::byte(m_loader_parameters.io_init_value));
-            SetDataToZqLoaderTap("IO_XOR_VALUE", std::byte(m_loader_parameters.io_xor_value));
+            SetDataToZqLoaderTap("BIT_LOOP_MAX", std::byte(GetLoaderParameters().bit_loop_max));
+            SetDataToZqLoaderTap("BIT_ONE_THESHLD", std::byte(GetLoaderParameters().bit_loop_max - GetLoaderParameters().zero_max));
+            SetDataToZqLoaderTap("IO_INIT_VALUE", std::byte(GetLoaderParameters().io_init_value));
+            SetDataToZqLoaderTap("IO_XOR_VALUE", std::byte(GetLoaderParameters().io_xor_value));
         }
 
         // m_spectrumloader.AddLeaderPlusData(std::move(p_block), g_tstate_quick_zero, 1750ms);
@@ -557,7 +559,7 @@ private:
         {
             tblock.SetLoadAddress(p_load_address);
         }
-        tblock.SetData(std::move(p_block.m_datablock), m_loader_parameters.compression_type);
+        tblock.SetData(std::move(p_block.m_datablock), GetLoaderParameters().compression_type);
 
         m_turbo_blocks.push_back(std::move(tblock));
         return m_turbo_blocks.back();
@@ -565,6 +567,14 @@ private:
 
 
 
+    const LoaderParameters& GetLoaderParameters() const
+    {
+        return m_loader_parameters;
+    }
+    void SetLoaderParameters(LoaderParameters p_params)
+    {
+        m_loader_parameters = std::move(p_params);
+    }
 
     static void RecalculateChecksum(DataBlock& p_block)
     {
@@ -580,14 +590,14 @@ private:
     std::list<TurboBlock>       m_turbo_blocks;                    // turbo blocks to load
     Symbols                     m_symbols;                         // named symbols as read from EXP file
     std::chrono::milliseconds   m_pause_before = 0ms;
-public:
-    LoaderParameters            m_loader_parameters;
+    uint16_t                    m_loader_copy_start = 0;
+    LoaderParameters            &m_loader_parameters;
 };                                                                 // class TurboBlocks
 
 
 
-TurboBlocks::TurboBlocks() :
-    m_pimpl(new Impl() )
+TurboBlocks::TurboBlocks(LoaderParameters &p_params) :
+    m_pimpl(new Impl(p_params) )
 {}
 
 TurboBlocks::~TurboBlocks() = default;
@@ -657,72 +667,6 @@ TurboBlocks & TurboBlocks::MoveToLoader(SpectrumLoader& p_spectrumloader, bool p
 
 
 
-TurboBlocks& TurboBlocks::SetDurations(int p_zero_duration, int p_one_duration, int p_end_of_byte_delay)
-{
-    m_pimpl->SetDurations(p_zero_duration, p_one_duration, p_end_of_byte_delay);
-    return *this;
-}
-
-
-
-TurboBlocks& TurboBlocks::SetBitLoopMax(int p_value)
-{
-    if(p_value)
-    {
-        m_pimpl->m_loader_parameters.bit_loop_max = p_value;
-    }
-    return *this;
-}
-
-
-
-TurboBlocks& TurboBlocks::SetZeroMax(int p_value)
-{
-    if(p_value)
-    {
-        m_pimpl->m_loader_parameters.zero_max = p_value;
-    }
-    return *this;
-}
-
-
-
-TurboBlocks& TurboBlocks::SetIoValues(int p_io_init_value, int p_io_xor_value)
-{
-    m_pimpl->m_loader_parameters.io_init_value = p_io_init_value;
-    m_pimpl->m_loader_parameters.io_xor_value  = ( p_io_xor_value | 0b01000000 );   // edge needs to be xored always (dialog does this too)
-    return *this;
-}
-
-
-
-TurboBlocks& TurboBlocks::SetCompressionType(CompressionType p_compression_type)
-{
-    m_pimpl->m_loader_parameters.compression_type = p_compression_type;
-    return *this;
-}
-
-
-
-TurboBlocks& TurboBlocks::SetDeCompressionSpeed(int p_kb_per_sec)
-{
-    if(p_kb_per_sec != 0)
-    {
-        m_pimpl->m_loader_parameters.decompression_speed = p_kb_per_sec;
-    }
-    return *this;
-}
-
-
-
-TurboBlocks& TurboBlocks::SetInitialWait(std::chrono::milliseconds p_initial_wait)
-{
-    m_pimpl->m_loader_parameters.initial_wait = p_initial_wait;
-    return *this;
-}
-
-
-
 TurboBlocks& TurboBlocks::CopyLoaderTo(uint16_t p_value)
 {
     m_pimpl->CopyLoaderTo(p_value);
@@ -734,7 +678,7 @@ TurboBlocks& TurboBlocks::CopyLoaderTo(uint16_t p_value)
 /// Set start of free space to copy loader including space for sp.
 TurboBlocks&  TurboBlocks::SetLoaderCopyTarget(uint16_t p_value)
 {
-    m_pimpl->m_loader_parameters.loader_copy_start = p_value;
+    m_pimpl->m_loader_copy_start = p_value;
     return *this;
 }
 
@@ -748,12 +692,12 @@ const Symbols& TurboBlocks::GetSymbols() const
 
 const LoaderParameters& TurboBlocks::GetLoaderParameters() const
 {
-    return m_pimpl->m_loader_parameters;
+    return m_pimpl->GetLoaderParameters();
 }
 
 TurboBlocks& TurboBlocks::SetLoaderParameters(LoaderParameters p_params)
 {
-    m_pimpl->m_loader_parameters = std::move(p_params);
+    m_pimpl->SetLoaderParameters(std::move(p_params));
     return *this;
 }
 
@@ -768,10 +712,3 @@ uint16_t TurboBlocks::GetLoaderCodeLength(bool p_with_registers) const
 
 
 
-
-
-TurboBlocks& TurboBlocks::SetSkipPilots(bool p_to_what)
-{
-    m_pimpl->m_loader_parameters.skip_pilots = p_to_what;
-    return *this;
-}

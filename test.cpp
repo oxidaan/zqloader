@@ -21,6 +21,7 @@
 #include "zqloader.h"
 #include "memoryblock.h"
 #include "spectrum_screen.h"
+#include "loaderparameters.h"
 
 template <class TIterator>
 uint16_t Crc16(TIterator p_begin, TIterator p_end)
@@ -345,7 +346,9 @@ uint16_t Test(TurboBlocks& p_blocks, const fs::path &p_filename)
 #endif
 #if 1
     (void)p_filename;
-    p_blocks.SetCompressionType(CompressionType::none);
+    auto params = p_blocks.GetLoaderParameters();
+    params.compression_type = CompressionType::none;
+    p_blocks.SetLoaderParameters(params);
     // screen pattern
     DataBlock block;
     while (block.size() < 6 * 1024)

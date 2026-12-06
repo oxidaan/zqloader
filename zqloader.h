@@ -172,13 +172,14 @@ public:
     /// Set callback when done.
     ZQLoader& SetOnDone(DoneFun p_fun);
 
+    // Run Test
+    void Test();
+
+    static const LoaderParameters& GetLoaderParameters();
+
     ///  Get miniadio native device sample rate
     static uint32_t GetDeviceSampleRate();
 
-    const LoaderParameters &GetLoaderParameters() const;
-
-    // Run Test
-    void Test();
 
     static void Version(bool p_with_markup = false);
 
