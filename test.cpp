@@ -346,9 +346,7 @@ uint16_t Test(TurboBlocks& p_blocks, const fs::path &p_filename)
 #endif
 #if 1
     (void)p_filename;
-    auto params = p_blocks.GetLoaderParameters();
-    params.compression_type = CompressionType::none;
-    p_blocks.SetLoaderParameters(params);
+    p_blocks.GetLoaderParameters().compression_type = CompressionType::none;
     // screen pattern
     DataBlock block;
     while (block.size() < 6 * 1024)

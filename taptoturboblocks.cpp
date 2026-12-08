@@ -141,9 +141,7 @@ bool TapToTurboBlocks::HandleIncomingZqLoaderBlock(DataBlock p_block, const std:
     else if (p_block.empty() && !p_stringdata.empty())
     {
         // no data, string must be meta data
-        auto loader_parameters = m_tblocks.GetLoaderParameters();
-        loader_parameters.FromString(p_stringdata);
-        m_tblocks.SetLoaderParameters(loader_parameters);
+        m_tblocks.GetLoaderParameters().FromString(p_stringdata);
     }
     else
     {

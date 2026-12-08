@@ -15,13 +15,13 @@
 #include "pulsers.h"
 #include <string>
 #include <cstring>          // memcpy
+
 ///
 /// Our turbo block as used with zqloader.z80asm.
 /// Has header and data.
 ///
 class TurboBlock
 {
-
 public:
     // What to do after a block was loaded, stored at m_usr_start_address
     enum class AfterBlock : uint16_t
@@ -38,16 +38,16 @@ private:
 #pragma pack(push, 1)
     struct Header
     {
-        uint16_t          m_length;                                    // 0-1 length of data to receive including checksum byte
-        uint16_t          m_load_address;                              // 2-3 where data will be stored initially during load (w/o header) when 0 load_address_at_basic
-        uint16_t          m_dest_address;                              // 4-5 destination to copy or decompress to, when 0 do not copy/decompress
-                                                                       // (stays at load address)
-        CompressionType   m_compression_type;                          // 6 Type of compression-see enum
-        uint8_t           m_checksum;                                  // 7 checksum
+        uint16_t          m_length;             // 0-1 length of data to receive including checksum byte
+        uint16_t          m_load_address;       // 2-3 where data will be stored initially during load (w/o header) when 0 load_address_at_basic
+        uint16_t          m_dest_address;       // 4-5 destination to copy or decompress to, when 0 do not copy/decompress
+                                                // (stays at load address)
+        CompressionType   m_compression_type;   // 6 Type of compression-see enum
+        uint8_t           m_checksum;           // 7 checksum
         union
         {
             uint16_t   m_usr_start_address{};
-            AfterBlock m_after_block; // 8-9
+            AfterBlock m_after_block;           // 8-9
         };
 
         union
@@ -56,14 +56,14 @@ private:
             uint16_t   m_bank_to_switch;        // 10-11 bank to switch to (Zx Spectrum 128)
         };
 
-        uint8_t    m_code_for_most;         // the value that occurs least, will be used to trigger RLE for 'most'
+        uint8_t    m_code_for_most;             // the value that occurs least, will be used to trigger RLE for 'most'
         uint16_t   m_decompress_counter;
-        uint8_t    m_code_for_multiples;    // the value that occurs 2nd least, will be used to trigger RLE for triples
+        uint8_t    m_code_for_multiples;        // the value that occurs 2nd least, will be used to trigger RLE for triples
 #ifdef DO_COMRESS_PAIRS
-        uint8_t    m_code_for_pairs;        // the value that occurs 3rd least, will be used to trigger RLE for doubles
-        uint8_t    m_value_for_pairs;       // the value that occurs most as isolated doubles in the block (typically 0)
+        uint8_t    m_code_for_pairs;            // the value that occurs 3rd least, will be used to trigger RLE for doubles
+        uint8_t    m_value_for_pairs;           // the value that occurs most as isolated doubles in the block (typically 0)
 #endif
-        uint8_t    m_value_for_most;        // 12 RLE byte most (compression data)
+        uint8_t    m_value_for_most;            // 12 RLE byte most (compression data)
 
 
 

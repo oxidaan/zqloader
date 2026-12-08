@@ -1,7 +1,7 @@
 // ==============================================================================
 // PROJECT:         zqloader
 // FILE:            loaderparameters.h
-// DESCRIPTION:     Stores all loader parameters, can save/load them
+// DESCRIPTION:     Stores all loader parameters, can also save/load them.
 //
 // Copyright (c) 2026 Daan Scherft [Oxidaan]
 // This project uses the MIT license. See LICENSE.txt for details.
