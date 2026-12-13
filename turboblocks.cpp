@@ -3,22 +3,21 @@
 // FILE:            turboblock.cpp
 // DESCRIPTION:     Implementation of class TurboBlocks
 //
-// Copyright (c) 2023 Daan Scherft [Oxidaan]
+// Copyright (c) 2026 Daan Scherft [Oxidaan]
 // This project uses the MIT license. See LICENSE.txt for details.
 // ==============================================================================
 
 
 #include "turboblock.h"
 #include "turboblocks.h"
-#include "taploader.h"
-#include "memoryblock.h"
-#include "spectrum_consts.h"        // SCREEN_END
-#include "spectrum_types.h"         // ZxBlockType
-#include "symbols.h"
-#include "spectrum_screen.h"
+#include "taploader.h"              // TapLoader
+#include "memoryblock.h"            // MemoryBlocks
+#include "spectrum_types.h"         // TapeBlockType
+#include "symbols.h"                // Symbols
+#include "spectrum_screen.h"        // spectrum::SCREEN_START etc
 #include <filesystem>
 #include "spectrum_loader.h"        // CalculateChecksum
-#include "loaderparameters.h"
+#include "loaderparameters.h"       // LoaderParameters
 #include <bitset>
 #include <iostream>
 
@@ -45,13 +44,15 @@ using namespace std::placeholders;
 
 class TurboBlocks::Impl
 {
-    friend class TurboBlocks;       // TODO
-
+//    friend class TurboBlocks;       // TODO
 public:
     Impl(LoaderParameters& p_params) :
         m_loader_parameters(p_params)
     {
     }
+
+
+
     /// Load given file at normal speed, typically loads zqloader.tap.
     /// Add zqloader.tap file (normal speed).
     /// Patches zqloader.tap eg BIT_LOOP_MAX etc.
@@ -79,114 +80,6 @@ public:
     {
         return m_zqloader_code.size() != 0;
     }
-
-
-
-    // Get location to copy loader to.
-    // If not set before:
-    //  If any block overlaps the loader at basic, set
-    //  return spectrum::SCREEN_23RD as location to copy loader to.
-    //  If no block overlaps return 0.
-    // Else get whatever was set before (snapshots do this)
-    uint16_t GetLoaderCopyStart(const MemoryBlocks & p_memory_blocks) const
-    {
-        if (m_loader_copy_start == 0)
-        {
-            auto clear = m_symbols.GetSymbol("CLEAR");
-            for (auto& block : p_memory_blocks)
-            {
-                if (Overlaps(block, spectrum::PROG, clear))
-                {
-                    auto loader_copy_start = spectrum::screen::SCREEN_23RD;       // default when not set otherwise
-                    std::cout << "Block overlaps loader at BASIC (=" << spectrum::PROG << ", " << clear <<
-                        "). Will copy loader to screen at " <<
-                        loader_copy_start + m_symbols.GetSymbol("STACK_SIZE") <<
-                        " (loader will use block: start = " << loader_copy_start <<
-                        " end = " << loader_copy_start + GetLoaderCodeLength(false) - 1 << ")\n";
-                    return loader_copy_start;
-                }
-            }
-        }
-        return m_loader_copy_start;
-    }
-
-
-
-    // Check if any block overwrites our loader copied loader code (after copy)
-    // cut it in two pieces before and after thus leaving space,
-    // ignoring the middle part (must be screen or emtpy snapshot region)
-    MemoryBlocks MakeSpaceForCopiedLoader(MemoryBlocks p_memory_blocks, uint16_t p_loader_copy_start) const
-    {
-        MemoryBlocks new_blocks;
-        uint16_t start = p_loader_copy_start;
-        uint16_t end   = p_loader_copy_start + GetLoaderCodeLength(false);
-        for (auto& block : p_memory_blocks)
-        {
-            if (Overlaps(block, start, end))
-            {
-                std::cout << "Block overlaps the copied loader code. Will split in two.\n";
-                auto [first, second, third] = SplitBlock3(block, start, end);
-                if (first.size() > 0)
-                {
-                    new_blocks.push_back(std::move(first));
-                }
-                // ignore 2nd block. Must be screen or emtpy snapshot region. Loader occupy this area!
-                if (third.size() > 0)
-                {
-                    new_blocks.push_back(std::move(third));
-                }
-
-            }
-            else
-            {
-                new_blocks.push_back(std::move(block));
-            }
-        }
-        return new_blocks;
-    }
-
-
-
-    // Check if any block overwrites our (always copied) loader code at upper regions.
-    // Check if a block overwrites our loader copied loader code (at upper) (after copy)
-    // cut it in three pieces before and after thus leaving space
-    MemoryBlocks MakeSpaceForUpperLoader(MemoryBlocks p_memory_blocks)
-    {
-        MemoryBlock  overwrites_loader;
-        MemoryBlocks new_blocks;
-        int start = m_symbols.GetSymbol("ASM_UPPER_START");
-        int end   = start + m_symbols.GetSymbol("ASM_UPPER_LEN");
-        for (auto& block : p_memory_blocks)
-        {
-            if (Overlaps(block, start, end))
-            {
-                if (overwrites_loader.size() != 0)
-                {
-                    // Note: Should not be possible because of Compact().
-                    throw std::runtime_error("Already found a block loading to loader-overlapped region, blocks overlap");
-                }
-                std::cout << "Block overlaps loader at upper memory region (at " << start << "). Adding extra block...\n";
-                auto [first, second, third] = SplitBlock3(block, start, end);
-                if (first.size() > 0)
-                {
-                    new_blocks.push_back(std::move(first));
-                }
-                overwrites_loader           = std::move(second); // can not have size zero, also checked below again.
-                overwrites_loader.m_address = start;             // -> dest address
-                if (third.size() > 0)
-                {
-                    new_blocks.push_back(std::move(third));
-                }
-            }
-            else
-            {
-                new_blocks.push_back(std::move(block));
-            }
-        }
-        new_blocks.push_back(std::move(overwrites_loader));     // so last, can have size zero!
-        return new_blocks;
-    }
-
 
 
     /// p_usr_address: when done loading all blocks end start machine code here as in RANDOMIZE USR xxxx
@@ -341,25 +234,6 @@ public:
 
 
 
- /*
-    /// Set durations in T states for zero and one pulses.
-    /// When 0 keep defaults.
-    void SetDurations(int p_zero_duration, int p_one_duration, int p_end_of_byte_delay)
-    {
-        if (p_zero_duration != 0)
-        {
-            m_loader_parameters.zero_duration = p_zero_duration;
-        }
-        if (p_one_duration != 0)
-        {
-            m_loader_parameters.one_duration = p_one_duration;
-        }
-        m_loader_parameters.end_of_byte_delay = p_end_of_byte_delay;      // can be zero as well
-        // std::cout << "Around " << ( 1000ms / spectrum::tstate_dur ) / (( m_zero_duration + m_one_duration ) / 2 ) << " bps" << std::endl;
-    }
-    */
-
-
     /// Add just a header with a 'copy to screen' command (no data)
     /// Mainly for debugging!
     void CopyLoaderTo(uint16_t p_value)
@@ -368,6 +242,7 @@ public:
         TurboBlock empty;
         m_turbo_blocks.push_back(std::move(empty));
     }
+
 
 
     // Length needed when loader code needs to be moved away from BASIC location
@@ -380,6 +255,40 @@ public:
     }
 
 
+
+    /// Add given memoryblock as turbo block
+    /// to end of list of turboblocks.
+    /// So convert to TurboBlock.
+    /// p_load_address: when given (!=0) load there first.
+    /// Note: A memoryblock already has a destination address.
+    TurboBlock &AddMemoryBlockAsTurboBlock(MemoryBlock p_block, uint16_t p_load_address = 0)
+    {
+        if (m_turbo_blocks.size() == 0)
+        {
+            // when first block overlaps loader *at basic*, add an empty block before it
+            // will get SetCopyLoader (like CopyLoaderToScreen)
+            // (note: this can not be a screen)
+            if (Overlaps(p_block, spectrum::PROG, m_symbols.GetSymbol("CLEAR")))
+            {
+                TurboBlock empty;
+                m_turbo_blocks.push_back(std::move(empty));
+            }
+        }
+        TurboBlock tblock;
+        tblock.SetDestAddress(uint16_t(p_block.m_address));
+        // tblock.SetBank(p_block.m_bank);
+        if(p_load_address)
+        {
+            tblock.SetLoadAddress(p_load_address);
+        }
+        tblock.SetData(std::move(p_block.m_datablock), GetLoaderParameters().compression_type);
+
+        m_turbo_blocks.push_back(std::move(tblock));
+        return m_turbo_blocks.back();
+    }
+
+
+private:
 
     /// Load symbols from given filename
     /// Eg zqloader.exp
@@ -394,10 +303,85 @@ public:
 
     }
 
-private:
+
+    // Check if any block overwrites our loader copied loader code (after copy)
+    // cut it in two pieces before and after thus leaving space,
+    // ignoring the middle part (must be screen or emtpy snapshot region)
+    MemoryBlocks MakeSpaceForCopiedLoader(MemoryBlocks p_memory_blocks, uint16_t p_loader_copy_start) const
+    {
+        MemoryBlocks new_blocks;
+        uint16_t start = p_loader_copy_start;
+        uint16_t end   = p_loader_copy_start + GetLoaderCodeLength(false);
+        for (auto& block : p_memory_blocks)
+        {
+            if (Overlaps(block, start, end))
+            {
+                std::cout << "Block overlaps the copied loader code. Will split in two.\n";
+                auto [first, second, third] = SplitBlock3(block, start, end);
+                if (first.size() > 0)
+                {
+                    new_blocks.push_back(std::move(first));
+                }
+                // ignore 2nd block. Must be screen or emtpy snapshot region. Loader occupy this area!
+                if (third.size() > 0)
+                {
+                    new_blocks.push_back(std::move(third));
+                }
+
+            }
+            else
+            {
+                new_blocks.push_back(std::move(block));
+            }
+        }
+        return new_blocks;
+    }
+
+
+
+    // Check if any block overwrites our (always copied) loader code at upper regions.
+    // Check if a block overwrites our loader copied loader code (at upper) (after copy)
+    // cut it in three pieces before and after thus leaving space
+    MemoryBlocks MakeSpaceForUpperLoader(MemoryBlocks p_memory_blocks)
+    {
+        MemoryBlock  overwrites_loader;
+        MemoryBlocks new_blocks;
+        int start = m_symbols.GetSymbol("ASM_UPPER_START");
+        int end   = start + m_symbols.GetSymbol("ASM_UPPER_LEN");
+        for (auto& block : p_memory_blocks)
+        {
+            if (Overlaps(block, start, end))
+            {
+                if (overwrites_loader.size() != 0)
+                {
+                    // Note: Should not be possible because of Compact().
+                    throw std::runtime_error("Already found a block loading to loader-overlapped region, blocks overlap");
+                }
+                std::cout << "Block overlaps loader at upper memory region (at " << start << "). Adding extra block...\n";
+                auto [first, second, third] = SplitBlock3(block, start, end);
+                if (first.size() > 0)
+                {
+                    new_blocks.push_back(std::move(first));
+                }
+                overwrites_loader           = std::move(second); // can not have size zero, also checked below again.
+                overwrites_loader.m_address = start;             // -> dest address
+                if (third.size() > 0)
+                {
+                    new_blocks.push_back(std::move(third));
+                }
+            }
+            else
+            {
+                new_blocks.push_back(std::move(block));
+            }
+        }
+        new_blocks.push_back(std::move(overwrites_loader));     // so last, can have size zero!
+        return new_blocks;
+    }
+
 
     // Handle the tap block for zqloader.tap - so our loader itself.
-    // Called when reading tap file.
+    // Called when reading tap file when it is ZQLoader (see AddZqLoader)
     // patch certain parameters, then move to spectrumloader (normal speed)
     bool HandleZqLoaderTapBlock(DataBlock p_block)
     {
@@ -441,6 +425,33 @@ private:
         return adr;
     }
 
+    // Get location to copy loader to.
+    // If not set before:
+    //  If any block overlaps the loader at basic, set
+    //  return spectrum::SCREEN_23RD as location to copy loader to.
+    //  If no block overlaps return 0.
+    // Else get whatever was set before (snapshots do this)
+    uint16_t GetLoaderCopyStart(const MemoryBlocks & p_memory_blocks) const
+    {
+        if (m_loader_copy_start == 0)
+        {
+            auto clear = m_symbols.GetSymbol("CLEAR");
+            for (auto& block : p_memory_blocks)
+            {
+                if (Overlaps(block, spectrum::PROG, clear))
+                {
+                    auto loader_copy_start = spectrum::screen::SCREEN_23RD;       // default when not set otherwise
+                    std::cout << "Block overlaps loader at BASIC (=" << spectrum::PROG << ", " << clear <<
+                        "). Will copy loader to screen at " <<
+                        loader_copy_start + m_symbols.GetSymbol("STACK_SIZE") <<
+                        " (loader will use block: start = " << loader_copy_start <<
+                        " end = " << loader_copy_start + GetLoaderCodeLength(false) - 1 << ")\n";
+                    return loader_copy_start;
+                }
+            }
+        }
+        return m_loader_copy_start;
+    }
 
 
     // Convenience
@@ -534,47 +545,15 @@ private:
 
 
 
-    // Add given memoryblock as turbo block
-    // to end of list of turboblocks.
-    // So convert to TurboBlock.
-    // p_load_address: when given (!=0) load there first.
-    // Note: A memoryblock already has a destination address.
-    TurboBlock &AddMemoryBlockAsTurboBlock(MemoryBlock p_block, uint16_t p_load_address = 0)
-    {
-        if (m_turbo_blocks.size() == 0)
-        {
-            // when first block overlaps loader *at basic*, add an empty block before it
-            // will get SetCopyLoader (like CopyLoaderToScreen)
-            // (note: this can not be a screen)
-            if (Overlaps(p_block, spectrum::PROG, m_symbols.GetSymbol("CLEAR")))
-            {
-                TurboBlock empty;
-                m_turbo_blocks.push_back(std::move(empty));
-            }
-        }
-        TurboBlock tblock;
-        tblock.SetDestAddress(uint16_t(p_block.m_address));
-        // tblock.SetBank(p_block.m_bank);
-        if(p_load_address)
-        {
-            tblock.SetLoadAddress(p_load_address);
-        }
-        tblock.SetData(std::move(p_block.m_datablock), GetLoaderParameters().compression_type);
-
-        m_turbo_blocks.push_back(std::move(tblock));
-        return m_turbo_blocks.back();
-    }
 
 
 
-    const LoaderParameters& GetLoaderParameters() const
+    LoaderParameters& GetLoaderParameters()
     {
         return m_loader_parameters;
     }
-    void SetLoaderParameters(LoaderParameters p_params)
-    {
-        m_loader_parameters = std::move(p_params);
-    }
+
+
 
     static void RecalculateChecksum(DataBlock& p_block)
     {
@@ -583,13 +562,14 @@ private:
     }
 
 private:
-
     DataBlock                   m_zqloader_header;                 // standard zx header for zqloader
     DataBlock                   m_zqloader_code;                   // block with entire code for zqloader
+    std::chrono::milliseconds   m_pause_before = 0ms;
+
+public: // accessable from pimpl pass-through
     MemoryBlocks                m_memory_blocks;                   // blocks to load
     std::list<TurboBlock>       m_turbo_blocks;                    // turbo blocks to load
     Symbols                     m_symbols;                         // named symbols as read from EXP file
-    std::chrono::milliseconds   m_pause_before = 0ms;
     uint16_t                    m_loader_copy_start = 0;
     LoaderParameters            &m_loader_parameters;
 };                                                                 // class TurboBlocks
@@ -676,10 +656,16 @@ TurboBlocks& TurboBlocks::CopyLoaderTo(uint16_t p_value)
 
 
 /// Set start of free space to copy loader including space for sp.
-TurboBlocks&  TurboBlocks::SetLoaderCopyTarget(uint16_t p_value)
+TurboBlocks& TurboBlocks::SetLoaderCopyTarget(uint16_t p_value)
 {
     m_pimpl->m_loader_copy_start = p_value;
     return *this;
+}
+
+
+LoaderParameters& TurboBlocks::GetLoaderParameters()
+{
+    return m_pimpl->m_loader_parameters;
 }
 
 
@@ -688,17 +674,6 @@ TurboBlocks&  TurboBlocks::SetLoaderCopyTarget(uint16_t p_value)
 const Symbols& TurboBlocks::GetSymbols() const
 {
     return m_pimpl->m_symbols;
-}
-
-const LoaderParameters& TurboBlocks::GetLoaderParameters() const
-{
-    return m_pimpl->GetLoaderParameters();
-}
-
-TurboBlocks& TurboBlocks::SetLoaderParameters(LoaderParameters p_params)
-{
-    m_pimpl->SetLoaderParameters(std::move(p_params));
-    return *this;
 }
 
 

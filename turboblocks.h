@@ -52,7 +52,7 @@ public:
     /// Also loads symbol file (has same base name).
     TurboBlocks& AddZqLoader(const std::filesystem::path& p_filename);
 
-    ///  Is ZqLoader added (with AddZqLoader above)?
+    /// Is ZqLoader added (with AddZqLoader above)?
     bool IsZqLoaderAdded() const;
 
 
@@ -93,15 +93,17 @@ public:
     /// Set start of free space to copy loader including space for sp.
     TurboBlocks& SetLoaderCopyTarget(uint16_t p_value );
 
-    const LoaderParameters& GetLoaderParameters() const;
-    TurboBlocks& SetLoaderParameters(LoaderParameters p_params);
+    /// Used when reading meta data from tzx file.
+    /// And at some tests.
+    LoaderParameters& GetLoaderParameters();
 
 
     /// Convenience public read access to Symbols as loaded by CTOR.
     const Symbols& GetSymbols() const;
 
 
-    // Length needed when loader code needs to be moved away from BASIC location
+    /// Length needed when loader code needs to be moved away from BASIC location
+    /// Used at snapshot loader
     uint16_t GetLoaderCodeLength(bool p_with_registers) const;
    
     TurboBlocks& SetSkipPilots(bool p_to_what);
