@@ -151,7 +151,7 @@
            <item row="8" column="2" colspan="5">
             <widget class="LineEdit" name="lineEditOutputFile">
              <property name="toolTip">
-              <string>To write an output file instead of playing sound enter .wav or .tzx output file here. Leave emtpy for normal usage (playing audio)
+              <string>To write an output file instead of playing sound enter .wav or .tzx output file here.
 If you enter *.wav or *.txt the * will be automatically replaced by the base name of the 'Turbo speed file'</string>
              </property>
             </widget>
@@ -282,16 +282,6 @@ If you enter *.wav or *.txt the * will be automatically replaced by the base nam
              </property>
             </widget>
            </item>
-           <item row="8" column="1">
-            <widget class="QLabel" name="label_10">
-             <property name="toolTip">
-              <string/>
-             </property>
-             <property name="text">
-              <string>Output file:</string>
-             </property>
-            </widget>
-           </item>
            <item row="4" column="4">
             <widget class="QLabel" name="label_4">
              <property name="text">
@@ -355,6 +345,26 @@ li.checked::marker { content: &quot;\2612&quot;; }
              </property>
             </widget>
            </item>
+           <item row="8" column="1">
+            <widget class="QWidget" name="widget_2" native="true">
+             <layout class="QHBoxLayout" name="horizontalLayout">
+              <item>
+               <widget class="QRadioButton" name="radioButtonPlayAudio">
+                <property name="text">
+                 <string>Play Audio</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QRadioButton" name="radioButtonWriteFile">
+                <property name="text">
+                 <string>Write this File:</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
           </layout>
           <zorder>lineEditZxFilename</zorder>
           <zorder>line_2</zorder>
@@ -374,13 +384,13 @@ li.checked::marker { content: &quot;\2612&quot;; }
           <zorder>pushButtonBrowseNormalFile</zorder>
           <zorder>label_3</zorder>
           <zorder>line</zorder>
-          <zorder>label_10</zorder>
           <zorder>label_4</zorder>
           <zorder>lineEditVolumeRight</zorder>
           <zorder>pushButtonTune</zorder>
           <zorder>pushButtonBrowseOutputFile</zorder>
           <zorder>textBrowserOutput</zorder>
           <zorder>pushButtonClean</zorder>
+          <zorder>widget_2</zorder>
          </widget>
         </widget>
        </item>
@@ -416,7 +426,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>1033</width>
+            <width>738</width>
             <height>740</height>
            </rect>
           </property>
@@ -984,8 +994,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>1045</width>
-            <height>534</height>
+            <width>937</width>
+            <height>148</height>
            </rect>
           </property>
           <layout class="QGridLayout" name="gridLayout_44">
@@ -1203,8 +1213,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>1045</width>
-            <height>534</height>
+            <width>93</width>
+            <height>810</height>
            </rect>
           </property>
           <layout class="QGridLayout" name="gridLayout_4">

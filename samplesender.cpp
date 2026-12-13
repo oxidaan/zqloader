@@ -55,8 +55,6 @@ SampleSender& SampleSender::Init()
         {
             throw std::runtime_error("Failed to initialize the device.");
         }
-        std::cout << "Start playing with sample rate = " << device->sampleRate << (m_catch_up ? " (Catch-up)" : "") << std::endl;
-        m_sample_period = 1s / double(device->sampleRate);
         m_device = std::move(device);
     }
     return *this;
@@ -69,6 +67,8 @@ SampleSender& SampleSender::Start()
     {
         Reset();
         Init();
+        std::cout << "Start playing with sample rate = " << m_device->sampleRate << (m_catch_up ? " (Catch-up)" : "") << std::endl;
+        m_sample_period = 1s / double(m_device->sampleRate);
         ma_device_start(m_device.get());     // The device is sleeping by default so you'll need to start it manually.
     }
     return *this;
@@ -139,12 +139,13 @@ void SampleSender::data_callback(ma_device * pDevice, void* pOutput, const void*
 
 
 // static
-uint32_t SampleSender::GetDeviceSampleRate()
+std::pair<uint32_t, std::string> SampleSender::GetDeviceSampleRate()
 {
     SampleSender temp;
     temp.Init();
-    return temp.m_device->sampleRate;
+    return {temp.m_device->sampleRate, temp.m_device->playback.name};
 }
+
 
 inline void SampleSender::Reset()
 {

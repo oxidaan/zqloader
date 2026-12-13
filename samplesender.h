@@ -139,7 +139,7 @@ public:
         return m_output_value;
     }
 
-    static uint32_t GetDeviceSampleRate();
+    static std::pair<uint32_t, std::string>  GetDeviceSampleRate();
 
 private:
 

@@ -387,7 +387,8 @@ public:
         ConnectLineEditFocus(ui->lineEditVideoFile);
         ConnectLineEditFocus(ui->lineEditImageDir);
         ConnectLineEditFocus(ui->lineEditSampleRate);
-        ui->lineEditSampleRate->setToolTip(ui->lineEditSampleRate->toolTip() + " (" + QString::number(m_zqloader.GetDeviceSampleRate()) + ")");
+        auto pair = m_zqloader.GetDeviceSampleRate();
+        ui->lineEditSampleRate->setToolTip(ui->lineEditSampleRate->toolTip() + " (" + QString::number(pair.first)  + ") '" + QString::fromStdString(pair.second) + "'");
 
 
 
@@ -613,6 +614,7 @@ private:
         try
         {
             ui->pushButtonClean->setEnabled(true);
+            ui->progressBar->setValue(0);
             if (ui->tabWidget->currentIndex() == 2)  // fun! tab. Eg video fun
             {
                 StartVideoOrImageFun();
@@ -625,56 +627,55 @@ private:
             fs::path output_filename = ui->lineEditOutputFile->text().toStdString();
             fs::path turbo_filename = ui->lineEditTurboFile->text().toStdString();
 
-            // Auto determine output filename from turbo_filename when given as *.wav or *.tzx
-            if (output_filename.stem() == "*" && !turbo_filename.empty())
-            {
-                fs::path tmp = output_filename;
-                tmp.replace_filename(turbo_filename.stem());
-                tmp.replace_extension(output_filename.extension());
-                if (tmp.parent_path().empty() && !turbo_filename.parent_path().empty())
-                {
-                    tmp = turbo_filename.parent_path() / tmp;
-                }
-                output_filename = std::move(tmp);
-            }
-
-            // Ask overwrite confirmation for output file
-            if (!output_filename.empty() && std::filesystem::exists(output_filename))
-            {
-                std::string q("File to write (" + output_filename.string() + ") already exists. Overwrite?");
-                auto reply = QMessageBox::question(
-                    nullptr,                                // Parent widget (nullptr = no parent)
-                    "Confirm Action",                       // Title
-                    QString::fromStdString(q),                                      // Message text
-                    QMessageBox::Yes | QMessageBox::No      // Buttons
-                );
-                if (reply != QMessageBox::Yes)
-                {
-                    SetState(State::Cancelled);
-                    return;
-                }
-            }
-
-
-            std::cout << "\n" << std::endl;
-
             SetZqLoaderParameters();
 
             // When outputfile="path/to/filename" or -w or -wav given: 
             // Convert to wav file instead of outputting sound
-            m_zqloader.SetOutputFilename(output_filename, true);
 
             std::string zxfilename = ui->lineEditZxFilename->text().toStdString();
             m_zqloader.SetNormalFilename(normal_filename, zxfilename[0] == '[' ? "" : zxfilename);
             m_zqloader.SetTurboFilename(turbo_filename, zxfilename[0] == '[' ? "" : zxfilename);
+            if(ui->radioButtonWriteFile->isChecked())
+            {
+                m_zqloader.SetOutputFilename(output_filename, true);
+                if (m_zqloader.GetAction() == ZQLoader::Action::play_audio)
+                {
+                    LoaderParametersToUi(m_zqloader.GetLoaderParameters());
+                    throw std::runtime_error("No tzx or wav output file name given. Nothing written.");
+                }
+                output_filename = m_zqloader.GetOutputFilename();
+
+                // Ask overwrite confirmation for output file
+                if (fs::exists(output_filename))
+                {
+                    std::string q("File to write (" + output_filename.string() + ") already exists. Overwrite?");
+                    auto reply = QMessageBox::question(
+                        nullptr,                                // Parent widget (nullptr = no parent)
+                        "Confirm Action",                       // Title
+                        QString::fromStdString(q),                                      // Message text
+                        QMessageBox::Yes | QMessageBox::No      // Buttons
+                    );
+                    if (reply != QMessageBox::Yes)
+                    {
+                        SetState(State::Cancelled);
+                        return;
+                    }
+                }   
+            }
+            else
+            {
+                m_zqloader.SetAction(ZQLoader::Action::play_audio);
+            }
+
             LoaderParametersToUi(m_zqloader.GetLoaderParameters());
 
 
             SetState(State::Playing);
             m_zqloader.Start();
-            if (!m_zqloader.IsBusy())     // else immidiately done eg writing wav file
+            if (m_zqloader.GetAction() != ZQLoader::Action::play_audio)     // else immidiately done eg writing wav file
             {
                 ui->progressBar->setFormat("Done");
+                ui->progressBar->setValue(100);
                 SetState(State::Idle);
                 m_zqloader.Reset();
             }

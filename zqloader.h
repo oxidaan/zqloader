@@ -71,6 +71,7 @@ public:
 
     /// Set output file; this makes action write_wav or write_tzx.
     ZQLoader &SetOutputFilename(std::filesystem::path p_filename, bool p_allow_overwrite);
+    std::filesystem::path GetOutputFilename() const;
 
     /// Set Volume (-100 -- 100).
     ZQLoader &SetVolume(int p_volume_left, int p_volume_right);
@@ -109,6 +110,8 @@ public:
     /// What to do (on Run/Start):
     /// Play sound/ or write wav file/ or write tzx file.
     ZQLoader& SetAction(Action p_what);
+
+    Action GetAction() const;
 
     /// Address where to put loader when loading snapshot or when overwriting BASIC.
     /// When <>0 always move loader to that location.
@@ -178,7 +181,7 @@ public:
     static const LoaderParameters& GetLoaderParameters();
 
     ///  Get miniadio native device sample rate
-    static uint32_t GetDeviceSampleRate();
+    static std::pair<uint32_t, std::string> GetDeviceSampleRate();
 
 
     static void Version(bool p_with_markup = false);

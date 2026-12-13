@@ -77,7 +77,8 @@ public:
 
 
 
-    /// Set output file to write (tzx or tap) - when empty play audio.
+    /// Set output file to write (tzx or tap)
+    /// Also set action  - when empty play audio.
     void SetOutputFilename(fs::path p_outputfilename, bool p_allow_overwrite)
     {
         if (ToLower(p_outputfilename.extension().string()) == ".tzx")
@@ -88,9 +89,13 @@ public:
         {
             m_action = Action::write_wav;
         }
-        else if (p_outputfilename.extension().string() != "" && p_outputfilename.string()[0] != '[')
+        else if (!p_outputfilename.empty()  && p_outputfilename.string()[0] != '[')
         {
             throw std::runtime_error("Invalid output filename extension (must be .tzx or .wav)");
+        }
+        else
+        {
+            m_action = Action::play_audio;
         }
         m_allow_overwrite = p_allow_overwrite;
         m_output_filename = std::move(p_outputfilename);
@@ -440,7 +445,7 @@ sense. It is basically just garbage. Sorry.
 
 
     // Add/load zqloader.tap (to turboblocks) when not already done so.
-    // throws when p_filename is not zqloader or could not be found/
+    // throws when p_filename is not zqloader or could not be found
     void AddZqLoader(bool p_128_mode, const fs::path &p_filename)
     {
         if(!m_is_preloaded && !m_turboblocks.IsZqLoaderAdded())
@@ -587,29 +592,42 @@ Please add a normal file and/or a turbo speed file.
     }
 
 
-
     // Determine output (wav/tzx) filename to write using earlier set action.
-    // Can auto create output file name out-off turbo filename.
+    // Can auto create output file name out-off earlier set turbo filename.
     fs::path GetOutputFilename() const
     {
-        if(m_output_filename.empty() && !m_turbo_filename.empty())
+        if (m_action == Action::write_wav || m_action == Action::write_tzx)
         {
-            // When -w or -wav is given auto create output filename out of 2nd given filename (filename2)
-            auto outputfilename = m_turbo_filename;
-            if( m_action == Action::write_wav )
+            fs::path outputfilename = m_output_filename;
+            if (outputfilename.parent_path().empty() && !m_turbo_filename.parent_path().empty())
             {
-                outputfilename.replace_extension("wav");
+                outputfilename = m_turbo_filename.parent_path() / outputfilename;
+            }
+            if (outputfilename.extension().empty())
+            {
+                if (m_action == Action::write_wav)
+                {
+                    outputfilename.replace_extension("wav");
+                }
+                if (m_action == Action::write_tzx)
+                {
+                    outputfilename.replace_extension("tzx");
+                }
+            }
+            if ((outputfilename.stem() == "*" || outputfilename.empty()) && !m_turbo_filename.empty())
+            {
+                auto keep = outputfilename.extension();
+                outputfilename.replace_filename(m_turbo_filename.stem());   // this is replace_stem
+                outputfilename.replace_extension(keep);
+            }
+            if (!outputfilename.empty())
+            {
                 return outputfilename;
             }
-            if( m_action == Action::write_tzx )
+            if(m_output_filename.empty())
             {
-                outputfilename.replace_extension("tzx");
-                return outputfilename;
+                throw std::runtime_error("Could not determine output filename");
             }
-        }
-        if(m_output_filename.empty())
-        {
-            throw std::runtime_error("Could not determine output filename");
         }
         return m_output_filename;
     }
@@ -692,6 +710,11 @@ ZQLoader& ZQLoader::SetOutputFilename(fs::path p_filename, bool p_allow_overwrit
 {
     m_pimpl->SetOutputFilename(std::move(p_filename), p_allow_overwrite);
     return *this;
+}
+
+fs::path ZQLoader::GetOutputFilename() const
+{
+    return m_pimpl->GetOutputFilename();
 }
 
 
@@ -814,6 +837,10 @@ ZQLoader& ZQLoader::SetAction(Action p_what)
     return *this;
 }
 
+ZQLoader::Action ZQLoader::GetAction() const
+{
+    return m_pimpl->m_action;
+}
 
 
 ZQLoader& ZQLoader::SetLoaderCopyTarget(uint16_t p_address)
@@ -982,7 +1009,7 @@ ZQLoader& ZQLoader::SetOnDone(DoneFun p_fun)
 
 
 /* static */
-uint32_t ZQLoader::GetDeviceSampleRate() 
+std::pair<uint32_t, std::string> ZQLoader::GetDeviceSampleRate()
 {
     try
     {
@@ -990,7 +1017,7 @@ uint32_t ZQLoader::GetDeviceSampleRate()
     }
     catch (...)
     {
-        return 0;
+        return {0, "--error--"};
     }
 }
 
