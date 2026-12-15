@@ -202,15 +202,9 @@ int main(int argc, char** argv)
 
         // When outputfile="path/to/filename" or -w or -wav given: 
         // Convert to wav file instead of outputting sound
-        zqloader.SetOutputFilename(fs::path(cmdline.GetParameter("outputfile", "")), cmdline.HasParameter("overwrite") || cmdline.HasParameter("o"));
-        if(cmdline.HasParameter("wav") || cmdline.HasParameter("w"))
-        {
-            zqloader.SetAction(ZQLoader::Action::write_wav);
-        }
-        else if(cmdline.HasParameter("tzx") || cmdline.HasParameter("t"))
-        {
-            zqloader.SetAction(ZQLoader::Action::write_tzx);
-        }
+        auto outputfile = fs::path(cmdline.GetParameter("outputfile", ""));
+        zqloader.SetOutputFilename(outputfile, cmdline.HasParameter("overwrite") || cmdline.HasParameter("o"));
+
 
         zqloader.SetBitLoopMax(cmdline.GetParameter<int>("bit_loop_max", 0)).
                     SetZeroMax(cmdline.GetParameter<int>("zero_max", 0)).
@@ -231,10 +225,18 @@ int main(int argc, char** argv)
             zqloader.SetLoaderCopyTarget(cmdline.GetParameter<uint16_t>("new_loader_location", 0));
         }
 
-        zqloader.SetNormalFilename(filename).SetTurboFilename(filename2);
+        zqloader.SetNormalFilename(filename).SetTurboFilename(filename2).LoadFiles();
 
-        
-        zqloader.Run();
+        if(cmdline.HasParameter("wav") || cmdline.HasParameter("w") ||
+           cmdline.HasParameter("tzx") || cmdline.HasParameter("t") ||
+           !outputfile.empty())
+        {
+            zqloader.WriteFile();
+        }
+        else
+        {
+            zqloader.Play(false);
+        }
       //  std::cout << "Edge = " << spectrumloader.GetLastEdge() << std::endl;
         er = 0;
     }

@@ -31,6 +31,18 @@
 #include <qevent.h>
 namespace fs = std::filesystem;
 
+/// Check if filename is empty or still holds help text starting with [
+template<class TString>
+inline TString RemoveTipText(const TString &p_txt)
+{
+    return p_txt[0] == '[' ? "" : p_txt;
+}
+/// Check if filename is empty or still holds help text starting with [
+template<class TString>
+inline bool IsEmptyOrTip(const TString &p_txt)
+{
+    return p_txt.empty() || p_txt[0] == '[';
+}
 
 // Make given QLineEdit black and normal font
 inline void MakeBlack(QLineEdit *p_line_edit)
@@ -623,27 +635,21 @@ private:
 
             Check();        // might throw
 
-            fs::path normal_filename = ui->lineEditNormalFile->text().toStdString();
-            fs::path output_filename = ui->lineEditOutputFile->text().toStdString();
-            fs::path turbo_filename = ui->lineEditTurboFile->text().toStdString();
+            fs::path normal_filename = RemoveTipText(ui->lineEditNormalFile->text().toStdString());
+            fs::path output_filename = RemoveTipText(ui->lineEditOutputFile->text().toStdString());
+            fs::path turbo_filename = RemoveTipText(ui->lineEditTurboFile->text().toStdString());
 
             SetZqLoaderParameters();
 
             // When outputfile="path/to/filename" or -w or -wav given: 
             // Convert to wav file instead of outputting sound
 
-            std::string zxfilename = ui->lineEditZxFilename->text().toStdString();
-            m_zqloader.SetNormalFilename(normal_filename, zxfilename[0] == '[' ? "" : zxfilename);
-            m_zqloader.SetTurboFilename(turbo_filename, zxfilename[0] == '[' ? "" : zxfilename);
-            if(ui->radioButtonWriteFile->isChecked())
+            m_zqloader.SetNormalFilename(normal_filename).SetTurboFilename(turbo_filename);
+            bool write_file = ui->radioButtonWriteFile->isChecked();
+            if(write_file )
             {
                 m_zqloader.SetOutputFilename(output_filename, true);
-                if (m_zqloader.GetAction() == ZQLoader::Action::play_audio)
-                {
-                    LoaderParametersToUi(m_zqloader.GetLoaderParameters());
-                    throw std::runtime_error("No tzx or wav output file name given. Nothing written.");
-                }
-                output_filename = m_zqloader.GetOutputFilename();
+                output_filename = m_zqloader.GetOutputFilename();   // eg auto created from turbo file name
 
                 // Ask overwrite confirmation for output file
                 if (fs::exists(output_filename))
@@ -662,18 +668,18 @@ private:
                     }
                 }   
             }
+            std::string zxfilename = RemoveTipText(ui->lineEditZxFilename->text().toStdString());
+            m_zqloader.LoadFiles( zxfilename);
+            LoaderParametersToUi(m_zqloader.GetLoaderParameters());     // loaded from tzx
+
+            if(!write_file)
+            {
+                SetState(State::Playing);
+                m_zqloader.Play(true);
+            }
             else
             {
-                m_zqloader.SetAction(ZQLoader::Action::play_audio);
-            }
-
-            LoaderParametersToUi(m_zqloader.GetLoaderParameters());
-
-
-            SetState(State::Playing);
-            m_zqloader.Start();
-            if (m_zqloader.GetAction() != ZQLoader::Action::play_audio)     // else immidiately done eg writing wav file
-            {
+                m_zqloader.WriteFile();
                 ui->progressBar->setFormat("Done");
                 ui->progressBar->setValue(100);
                 SetState(State::Idle);
@@ -701,7 +707,7 @@ private:
             fs::path filename1 = ui->lineEditNormalFile->text().toStdString();
             SetZqLoaderParameters();
             m_zqloader.SetNormalFilename(filename1).SetPreload();       // should be zqloader or empty
-            m_zqloader.Start();
+            m_zqloader.Play(true);
             if (!video_url.empty() && video_url[0] != '[')
             {
                 SetState(State::VideoFunFirst);
@@ -748,7 +754,7 @@ private:
             m_zqloader.SetNormalFilename(filename1).SetPreload();       // should be zqloader or empty
             SetZqLoaderParameters();
             std::cout << "Estimated duration: " << m_zqloader.GetEstimatedDuration().count() << "ms" << std::endl;
-            m_zqloader.Start();
+            m_zqloader.Play(true);
             SetState(State::Preloading);
         }
     }

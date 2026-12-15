@@ -40,6 +40,14 @@ LIB_API const char *GetVersion()
 }
 
 
+// File is a zqloader.tap file?
+// Empty files can be replaced by zqloader
+inline bool FileIsZqLoader(fs::path p_filename)
+{
+    return ToLower(p_filename.stem().string()).find("zqloader") == 0 || p_filename.empty();
+}
+
+
 
 class ZQLoader::Impl
 {
@@ -53,52 +61,50 @@ public:
 
 
     /// Set normal filename (eg the top filename in the dialog)
-    void SetNormalFilename(fs::path p_filename, const std::string& p_zxfilename)
+    void SetNormalFilename(fs::path p_filename)
     {
         m_normal_filename = std::move(p_filename);
-        if (!FileIsZqLoader(m_normal_filename))
-        {
-            AddNormalSpeedFile(m_normal_filename, p_zxfilename);    // when p_filename emtpy makes it zqloader.tap
-        }
     }
 
 
 
     /// Set and adds turbo filename eg the 2nd filename in the dialog.
     /// This adds all data as turbo blocks and then pulsers to m_spectrumloader.
-    void SetTurboFilename(fs::path p_filename, const std::string& p_zxfilename)
+    void SetTurboFilename(fs::path p_filename)
     {
-        if (!p_filename.empty() && p_filename.string()[0] != '[')
-        {
-            m_turbo_filename = std::move(p_filename);
-            AddTurboSpeedFile(m_turbo_filename, p_zxfilename);
-        }
+        m_turbo_filename = std::move(p_filename);
     }
 
-
-
+    void LoadFiles(const std::string& p_zx_tapename)
+    {
+        if (!FileIsZqLoader(m_normal_filename))
+        {
+            AddNormalSpeedFile(m_normal_filename, p_zx_tapename);    // when p_filename emtpy makes it zqloader.tap
+        }
+        if (!m_turbo_filename.empty())
+        {
+            AddTurboSpeedFile(m_turbo_filename, p_zx_tapename);
+        }
+    }
     /// Set output file to write (tzx or tap)
     /// Also set action  - when empty play audio.
     void SetOutputFilename(fs::path p_outputfilename, bool p_allow_overwrite)
     {
-        if (ToLower(p_outputfilename.extension().string()) == ".tzx")
-        {
-            m_action = Action::write_tzx;
-        }
-        else if (ToLower(p_outputfilename.extension().string()) == ".wav")
-        {
-            m_action = Action::write_wav;
-        }
-        else if (!p_outputfilename.empty()  && p_outputfilename.string()[0] != '[')
+        if (
+            ToLower(p_outputfilename.extension().string()) != ".tzx" &&
+            ToLower(p_outputfilename.extension().string()) != ".wav")
         {
             throw std::runtime_error("Invalid output filename extension (must be .tzx or .wav)");
         }
-        else
-        {
-            m_action = Action::play_audio;
-        }
         m_allow_overwrite = p_allow_overwrite;
         m_output_filename = std::move(p_outputfilename);
+        std::error_code ec;
+        if (fs::equivalent(GetOutputFilename(), m_turbo_filename, ec))
+        {
+            throw std::runtime_error(1 + &*R"(
+Output file is the same file as the turbo file.
+)");
+        }
     }
 
 
@@ -181,7 +187,7 @@ public:
     }
 
     /// Run it (go pressed)
-    void Run(bool p_threaded)
+    void Play(bool p_threaded)
     {
         Check();
         std::cout << GetLoaderParameters().GetDebugString() << '\n';      // "Duration of Zero / One ... etc
@@ -191,28 +197,33 @@ public:
             OnDone();
         });
         m_start_time = std::chrono::steady_clock::now();      // to measure duration only
-        if(m_action == Action::play_audio)
+        m_spectrumloader.Attach(m_sample_sender);
+        m_sample_sender.SetVolume(m_volume_left, m_volume_right).SetSampleRate(GetLoaderParameters().sample_rate).SetCatchUp(GetLoaderParameters().catch_up);
+        if(p_threaded)
         {
-            // normal, so play as sound
-            m_spectrumloader.Attach(m_sample_sender);
-            m_sample_sender.SetVolume(m_volume_left, m_volume_right).SetSampleRate(GetLoaderParameters().sample_rate).SetCatchUp(GetLoaderParameters().catch_up);
-            if(p_threaded)
-            {
-                m_is_busy = true;
-                m_sample_sender.Start();           // Play! Thread
-            }
-            else
-            {
-                m_is_busy = true;
-                m_sample_sender.Run();            // Play! Wait for finish
-                // Reset();
-            }
+            m_is_busy = true;
+            m_sample_sender.Start();           // Play! Thread
         }
-        else if (m_action == Action::write_wav)
+        else
+        {
+            m_is_busy = true;
+            m_sample_sender.Run();            // Play! Wait for finish
+            // Reset();
+        }
+    }
+
+    /// Run it (go pressed)
+    void WriteFile()
+    {
+        Check();
+        std::cout << GetLoaderParameters().GetDebugString() << '\n';      // "Duration of Zero / One ... etc
+        std::cout << "Estimated duration: " << GetEstimatedDuration().count() << "ms  (" << m_spectrumloader.GetDurationInTStates() << " TStates)" << std::endl;
+        m_start_time = std::chrono::steady_clock::now();      // to measure duration only
+        auto outputfilename     = GetOutputFilename();
+        std::ofstream filewrite = OpenFileToWrite(outputfilename, m_allow_overwrite);
+        if(ToLower(outputfilename.extension().string()) == ".wav")
         {
             // Write to wav file
-            auto outputfilename     = GetOutputFilename();
-            std::ofstream filewrite = OpenFileToWrite(outputfilename, m_allow_overwrite);
             SampleToWav   wav_writer;
             m_spectrumloader.Attach(wav_writer);
             wav_writer.SetVolume(m_volume_left, m_volume_right).SetSampleRate(GetLoaderParameters().sample_rate).SetCatchUp(GetLoaderParameters().catch_up);
@@ -223,11 +234,9 @@ public:
             }
             std::cout << "Written " << (outputfilename.is_absolute() ? outputfilename : std::filesystem::current_path() / outputfilename) << " with size: " << wav_writer.GetSize() << " and duration: " << wav_writer.GetDuration().count() << "s" << std::endl;
         }
-        else if (m_action == Action::write_tzx)
+        else if(ToLower(outputfilename.extension().string()) == ".tzx")
         {
             // Write to tzx file
-            auto outputfilename     = GetOutputFilename();
-            std::ofstream filewrite = OpenFileToWrite(outputfilename, m_allow_overwrite);
             WriteTzxFile(filewrite, GetLoaderParameters().catch_up);        // mis-use m_catch_up as algortihm selection
             if(!filewrite)
             {
@@ -300,7 +309,7 @@ public:
         m_turboblocks.AddZqLoader(FindZqLoaderTapfile(false));
         m_turboblocks.Finalize(adr);
         m_turboblocks.MoveToLoader(m_spectrumloader);
-        Run(true);
+        Play(true);
     }
 
 
@@ -361,7 +370,7 @@ sense. It is basically just garbage. Sorry.
             std::cout << "Took: " << std::dec << m_time_needed.count() << " ms\n" << std::endl;
             m_is_busy = false;
         }
-        if(m_OnDone && m_action == Action::play_audio)
+        if(m_OnDone )
         {
             m_OnDone();
         }
@@ -372,11 +381,12 @@ sense. It is basically just garbage. Sorry.
 
     // Try to find the path/to/zqloader.tap
     // (when p_filename has no path yet)
+    // Can only be done after we know we need 128 version or not.
     // Throws when file not found.
     fs::path FindZqLoaderTapfile(bool p_128_mode, const fs::path &p_filename = "") const
     {
         fs::path filename = p_filename;
-        if(filename.empty() || filename.string()[0] == '[')
+        if(filename.empty())
         {
             filename = p_128_mode ? "zqloader128.tap" : "zqloader48.tap";
         }
@@ -411,7 +421,7 @@ sense. It is basically just garbage. Sorry.
         }
         if (!std::filesystem::exists(filename))
         {
-            throw std::runtime_error("ZQLoader file '" + filename.string() + "' not found. (checked: "
+            throw std::runtime_error("ZQLoader file: '" + filename.string() + "' not found.\n(checked: "
                                      + m_exe_path.string() + ", " + std::filesystem::current_path().string() +
                                      ") Please give path/to/zqloader.tap. (this is the tap file that contains the ZX Spectrum turboloader)");
         }
@@ -575,13 +585,7 @@ This can be given at commandline or the 2nd filename at the dialog.
 Else the ZX Spectrum will not do anything after loading the turbo loader, except waiting.
 )");
         }
-        std::error_code ec;
-        if (fs::equivalent(GetOutputFilename(), m_turbo_filename, ec))
-        {
-            throw std::runtime_error(1 + &*R"(
-Output file is the same file as the turbo file.
-)");
-        }
+
         if(m_spectrumloader.GetDurationInTStates() == 0)
         {
             throw std::runtime_error(1 + &*R"(
@@ -596,38 +600,24 @@ Please add a normal file and/or a turbo speed file.
     // Can auto create output file name out-off earlier set turbo filename.
     fs::path GetOutputFilename() const
     {
-        if (m_action == Action::write_wav || m_action == Action::write_tzx)
+        fs::path outputfilename = m_output_filename;
+        if (outputfilename.parent_path().empty() && !m_turbo_filename.parent_path().empty())
         {
-            fs::path outputfilename = m_output_filename;
-            if (outputfilename.parent_path().empty() && !m_turbo_filename.parent_path().empty())
-            {
-                outputfilename = m_turbo_filename.parent_path() / outputfilename;
-            }
-            if (outputfilename.extension().empty())
-            {
-                if (m_action == Action::write_wav)
-                {
-                    outputfilename.replace_extension("wav");
-                }
-                if (m_action == Action::write_tzx)
-                {
-                    outputfilename.replace_extension("tzx");
-                }
-            }
-            if ((outputfilename.stem() == "*" || outputfilename.empty()) && !m_turbo_filename.empty())
-            {
-                auto keep = outputfilename.extension();
-                outputfilename.replace_filename(m_turbo_filename.stem());   // this is replace_stem
-                outputfilename.replace_extension(keep);
-            }
-            if (!outputfilename.empty())
-            {
-                return outputfilename;
-            }
-            if(m_output_filename.empty())
-            {
-                throw std::runtime_error("Could not determine output filename");
-            }
+            outputfilename = m_turbo_filename.parent_path() / outputfilename;
+        }
+        if ((outputfilename.stem() == "*" || outputfilename.empty()) && !m_turbo_filename.empty())
+        {
+            auto keep = outputfilename.extension();
+            outputfilename.replace_filename(m_turbo_filename.stem());   // this is replace_stem
+            outputfilename.replace_extension(keep);
+        }
+        if (!outputfilename.empty())
+        {
+            return outputfilename;
+        }
+        if(m_output_filename.empty())
+        {
+            throw std::runtime_error("Could not determine output filename");
         }
         return m_output_filename;
     }
@@ -656,7 +646,6 @@ private:
     SampleSender                            m_sample_sender;
 
     fs::path                                m_exe_path;                           // s/a argv[0]
-    Action                                  m_action                    = Action::play_audio;
     bool                                    m_is_busy                   = false;
     bool                                    m_is_preloaded              = false;
     DoneFun                                 m_OnDone;                             // callback when done
@@ -690,17 +679,23 @@ ZQLoader::~ZQLoader()
 
 
 
-ZQLoader& ZQLoader::SetNormalFilename(fs::path p_filename, const std::string &p_zxfilename)
+ZQLoader& ZQLoader::SetNormalFilename(fs::path p_filename)
 {
-    m_pimpl->SetNormalFilename(std::move(p_filename), p_zxfilename);
+    m_pimpl->SetNormalFilename(std::move(p_filename));
     return *this;
 }
 
 
 
-ZQLoader& ZQLoader::SetTurboFilename(fs::path p_filename, const std::string &p_zxfilename)
+ZQLoader& ZQLoader::SetTurboFilename(fs::path p_filename)
 {
-    m_pimpl->SetTurboFilename(std::move(p_filename), p_zxfilename);
+    m_pimpl->SetTurboFilename(std::move(p_filename));
+    return *this;
+}
+
+ZQLoader &ZQLoader::LoadFiles(const std::string &p_zx_tapename)
+{
+    m_pimpl->LoadFiles(p_zx_tapename);
     return *this;
 }
 
@@ -831,16 +826,6 @@ ZQLoader& ZQLoader::SetUseStandaardSpeedForRom(bool p_to_what)
 
 
 
-ZQLoader& ZQLoader::SetAction(Action p_what)
-{
-    m_pimpl->m_action = p_what;
-    return *this;
-}
-
-ZQLoader::Action ZQLoader::GetAction() const
-{
-    return m_pimpl->m_action;
-}
 
 
 ZQLoader& ZQLoader::SetLoaderCopyTarget(uint16_t p_address)
@@ -891,19 +876,19 @@ ZQLoader& ZQLoader::Reset()
 
 
 
-/// Not threaded, (or wait for thread)
-ZQLoader& ZQLoader::Run()
+/// Not threaded (or wait for thread)
+ZQLoader& ZQLoader::Play(bool p_threaded)
 {
-    m_pimpl->Run(false);
+    m_pimpl->Play(p_threaded);
     return *this;
 }
 
 
 
 /// threaded (returns immidiately)
-ZQLoader& ZQLoader::Start()
+ZQLoader& ZQLoader::WriteFile()
 {
-    m_pimpl->Run(true);
+    m_pimpl->WriteFile();
     return *this;
 }
 
@@ -1050,13 +1035,6 @@ bool ZQLoader::WriteTextToAttr(DataBlock& out_attr, const std::string& p_text, s
 }
 
 
-
-// File is a zqloader.tap file?
-// static
-bool ZQLoader::FileIsZqLoader(fs::path p_filename)
-{
-    return ToLower(p_filename.stem().string()).find("zqloader") == 0 || p_filename.empty() || p_filename.string()[0] == '[';
-}
 
 
 

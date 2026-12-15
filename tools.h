@@ -17,6 +17,12 @@
 #include <vector>
 #include <random>
 
+// Give error when somevar is used.
+// debugging/asserting
+#define DONT_USE(somevar) \
+        (void) somevar;   \
+        class {} somevar; \
+        (void) somevar;
 
 inline std::string ToLower(std::string p_string)
 {
