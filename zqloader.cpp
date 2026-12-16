@@ -86,11 +86,13 @@ public:
             AddTurboSpeedFile(m_turbo_filename, p_zx_tapename);
         }
     }
+
+
     /// Set output file to write (tzx or tap)
     /// Also set action  - when empty play audio.
     void SetOutputFilename(fs::path p_outputfilename, bool p_allow_overwrite)
     {
-        if (
+        if (!p_outputfilename.empty() &&
             ToLower(p_outputfilename.extension().string()) != ".tzx" &&
             ToLower(p_outputfilename.extension().string()) != ".wav")
         {
@@ -98,13 +100,6 @@ public:
         }
         m_allow_overwrite = p_allow_overwrite;
         m_output_filename = std::move(p_outputfilename);
-        std::error_code ec;
-        if (fs::equivalent(GetOutputFilename(), m_turbo_filename, ec))
-        {
-            throw std::runtime_error(1 + &*R"(
-Output file is the same file as the turbo file.
-)");
-        }
     }
 
 
@@ -215,11 +210,12 @@ Output file is the same file as the turbo file.
     /// Run it (go pressed)
     void WriteFile()
     {
+        auto outputfilename     = GetOutputFilename();
+
         Check();
         std::cout << GetLoaderParameters().GetDebugString() << '\n';      // "Duration of Zero / One ... etc
         std::cout << "Estimated duration: " << GetEstimatedDuration().count() << "ms  (" << m_spectrumloader.GetDurationInTStates() << " TStates)" << std::endl;
         m_start_time = std::chrono::steady_clock::now();      // to measure duration only
-        auto outputfilename     = GetOutputFilename();
         std::ofstream filewrite = OpenFileToWrite(outputfilename, m_allow_overwrite);
         if(ToLower(outputfilename.extension().string()) == ".wav")
         {
@@ -601,6 +597,10 @@ Please add a normal file and/or a turbo speed file.
     fs::path GetOutputFilename() const
     {
         fs::path outputfilename = m_output_filename;
+        if(outputfilename.empty())
+        {
+            throw std::runtime_error("Could not determine output filename");
+        }
         if (outputfilename.parent_path().empty() && !m_turbo_filename.parent_path().empty())
         {
             outputfilename = m_turbo_filename.parent_path() / outputfilename;
@@ -611,15 +611,12 @@ Please add a normal file and/or a turbo speed file.
             outputfilename.replace_filename(m_turbo_filename.stem());   // this is replace_stem
             outputfilename.replace_extension(keep);
         }
-        if (!outputfilename.empty())
+        std::error_code ec;
+        if (fs::equivalent(outputfilename, m_turbo_filename, ec))
         {
-            return outputfilename;
+            throw std::runtime_error("Output file to write (" + outputfilename.string() + ") is the same file as the turbo file.");
         }
-        if(m_output_filename.empty())
-        {
-            throw std::runtime_error("Could not determine output filename");
-        }
-        return m_output_filename;
+        return outputfilename;
     }
 
     static std::ofstream OpenFileToWrite(const fs::path& p_filename, bool p_allow_overwrite)

@@ -129,11 +129,13 @@ bool TapToTurboBlocks::HandleIncomingZqLoaderBlock(DataBlock p_block, const std:
     if(m_zqloader_header.empty() && p_block.size() == TurboBlock::GetHeaderSize())
     {
         // Must be a ZQLoader header
+        std::cout << "  ZQLoader header\n";
         m_zqloader_header = std::move(p_block);
     }
     else if(!m_zqloader_header.empty() && !p_block.empty())
     {
         // We have the header so this must be ZQLoader data (can be compressed)
+        std::cout << "  ZQLoader data\n";
         TurboBlock tblock;
         tblock.SetRawData(std::move(m_zqloader_header), std::move(p_block));
         m_tblocks.AddTurboBlock(std::move(tblock));
@@ -141,6 +143,7 @@ bool TapToTurboBlocks::HandleIncomingZqLoaderBlock(DataBlock p_block, const std:
     else if (p_block.empty() && !p_stringdata.empty())
     {
         // no data, string must be meta data
+        std::cout << "  <b>Loading ZQLoader settings from tzx file</b>\n";
         m_tblocks.GetLoaderParameters().FromString(p_stringdata);
     }
     else

@@ -30,8 +30,9 @@ TzxLoader& TzxLoader::Load(const fs::path &p_filename, const std::string &p_zxfi
     }
     try
     {
-        std::cout << "Loading file " << p_filename << std::endl;
+        std::cout << "Loading tzx file " << p_filename << std::endl;
         Read(fileread, p_zxfilename);
+        std::cout << "Done Loading tzx file.\n" << std::endl;
         //   MoveToLoader(p_loader);
     }
     catch(const std::exception &e)
@@ -73,7 +74,7 @@ TzxLoader& TzxLoader::Read(std::istream& p_stream, const std::string &p_zxfilena
         {
             p_stream.ignore(0x2);
             auto len = LoadBinary<WORD>(p_stream);
-            std::cout << " length = " << len;
+            std::cout << " length = " << len << '\n';
             auto block = TapLoader::LoadTapBlock(p_stream, len);
             done = HandleIncomingBlock(std::move(block), p_zxfilename, false);
             break;
@@ -95,13 +96,13 @@ TzxLoader& TzxLoader::Read(std::istream& p_stream, const std::string &p_zxfilena
             auto len1 = LoadBinary<WORD>(p_stream);
             auto len2 = LoadBinary<WORD>(p_stream);
             (void)len2;
-            std::cout << ' ' << int(len1) << " T states";
+            std::cout << ' ' << int(len1) << " T states\n";
             break;
         }
         case TzxBlockType::PulseSequence:
         {
             auto len = LoadBinary<BYTE>(p_stream);
-            std::cout << ' ' << int(len) << " pulses";
+            std::cout << ' ' << int(len) << " pulses\n";
             p_stream.ignore(2 * len);
             break;
         }
@@ -112,7 +113,7 @@ TzxLoader& TzxLoader::Read(std::istream& p_stream, const std::string &p_zxfilena
             int len2 = LoadBinary<BYTE>(p_stream);
             int len3 = LoadBinary<BYTE>(p_stream);
             int len  = 0x10000 * len3 + 0x100 * len2 + len1;
-            std::cout << " length = " << len;
+            std::cout << " length = " << len << '\n';
             auto block = TapLoader::LoadTapBlock(p_stream, len);
             done = HandleIncomingBlock(std::move(block), p_zxfilename, false);
             break;
@@ -124,14 +125,14 @@ TzxLoader& TzxLoader::Read(std::istream& p_stream, const std::string &p_zxfilena
             auto len2 = LoadBinary<BYTE>(p_stream);
             auto len3 = LoadBinary<BYTE>(p_stream);
             auto len  = 0x10000 * len3 + 0x100 * len2 + len1;
-            std::cout << " length = " << len << "; ignored/can not handle this block.";
+            std::cout << " length = " << len << "; ignored/can not handle this block.\n";
             p_stream.ignore(len);
             break;
         }
         case TzxBlockType::CSWRecordingBlock:
         {
             auto len = LoadBinary<DWORD>(p_stream);
-            std::cout << " length = " << len << "; ignored/can not handle this block.";
+            std::cout << " length = " << len << "; ignored/can not handle this block.\n";
             p_stream.ignore(len);
             break;
         }
@@ -141,7 +142,7 @@ TzxLoader& TzxLoader::Read(std::istream& p_stream, const std::string &p_zxfilena
             auto remaining_len                          = generalized_data_block.GetRemainingLength();
             p_stream.ignore(remaining_len);
             int len                                     = int(generalized_data_block.GetDataLength());
-            std::cout << " length = " << len;
+            std::cout << " data length = " << len << '\n';
             if (len)
             {
                 auto block = TapLoader::LoadTapBlock(p_stream, len);
@@ -154,11 +155,11 @@ TzxLoader& TzxLoader::Read(std::istream& p_stream, const std::string &p_zxfilena
             auto dura = LoadBinary<WORD>(p_stream);
             if(dura == 0)
             {
-                std::cout << ": Stop the tape!!";
+                std::cout << ": Stop the tape!!\n";
             }
             else
             {
-                std::cout << ": " << dura << "ms";
+                std::cout << ": " << dura << "ms\n";
             }
             break;
         }
@@ -166,43 +167,42 @@ TzxLoader& TzxLoader::Read(std::istream& p_stream, const std::string &p_zxfilena
         {
             auto len = LoadBinary<BYTE>(p_stream);
             auto s2  = LoadBinary<std::string>(p_stream, len);
-            std::cout << ": " << s2;
+            std::cout << ": " << s2 << '\n';
             break;
         }
         case TzxBlockType::GroupEnd:
+        case TzxBlockType::Loopend:
+        case TzxBlockType::Returnfromsequence:
+            std::cout << " ignored\n";
             break;
         case TzxBlockType::Jumptoblock:
-            std::cout << "; ignored/can not handle this block.";
+            std::cout << "; ignored/can not handle this block.\n";
             p_stream.ignore(2);
             break;
         case TzxBlockType::Loopstart:
-            std::cout << "; ignored/can not handle this block.";
+            std::cout << "; ignored/can not handle this block.\n";
             p_stream.ignore(2);
-            break;
-        case TzxBlockType::Loopend:
             break;
         case TzxBlockType::Callsequence:
         {
             auto len = LoadBinary<WORD>(p_stream);
-            std::cout << " length = " << len << "; ignored/can not handle this block.";
+            std::cout << " length = " << len << "; ignored/can not handle this block.\n";
             p_stream.ignore(len * 2);
-            break;
-        }
-        case TzxBlockType::Returnfromsequence:
-        {
             break;
         }
         case TzxBlockType::Selectblock:
         {
             auto len = LoadBinary<WORD>(p_stream);
-            std::cout << " length = " << len << "; ignored/can not handle this block.";
+            std::cout << " length = " << len << "; ignored/can not handle this block.\n";
             p_stream.ignore(len * 2);
             break;
         }
         case TzxBlockType::Stopthetapeifin48Kmode:
+            std::cout << " ignored\n";
             p_stream.ignore(4);
             break;
         case TzxBlockType::Setsignallevel:
+            std::cout << " ignored\n";
             p_stream.ignore(5);
             break;
         case TzxBlockType::Messageblock:
@@ -214,23 +214,24 @@ TzxLoader& TzxLoader::Read(std::istream& p_stream, const std::string &p_zxfilena
             auto txt = LoadBinary<std::string>(p_stream, len);
             if (txt.find("ZQLoader") != std::string::npos)
             {
-                std::cout << ": <b>" << txt << "</b>";
+                std::cout << ": <b>" << txt << "</b>\n";
             }
             else
             {
-                std::cout << ": " << txt;
+                std::cout << ": " << txt << '\n';
             }
             break;
         }
         case TzxBlockType::Archiveinfo:
         {
             auto len = LoadBinary<WORD>(p_stream);
-            std::cout << " length = " << len;
+            std::cout << " length = " << len << '\n';
             p_stream.ignore(len);
             break;
         }
         case TzxBlockType::Hardwaretype:
         {
+            std::cout << " ignored\n";
             auto len = LoadBinary<BYTE>(p_stream);
             p_stream.ignore(len * 3);
             break;
@@ -242,24 +243,27 @@ TzxLoader& TzxLoader::Read(std::istream& p_stream, const std::string &p_zxfilena
             auto data = LoadBinary<std::string>(p_stream, len);
             if (ids.starts_with("ZQLoader"))
             {
-                std::cout << " ZQLoader meta data";
+                std::cout << " ZQLoader meta data\n";
                 m_is_zq_loader_tzx = true;
                 HandleIncomingBlock(DataBlock{}, std::move(data), m_is_zq_loader_tzx);
+            }
+            else
+            {
+                std::cout << " ignored\n";
             }
             break;
         }
         case TzxBlockType::Glueblock:
         {
+            std::cout << " ignored\n";
             p_stream.ignore(9);
             break;
         }
         default:
-            std::cout << "TODO: TZX block: " << id;       // TODO!
+            std::cout << "TODO: TZX block: " << id << '\n';       // TODO!
 
         }
-        std::cout << std::endl;
     }
-    std::cout << std::endl;
     return *this;
 }
 

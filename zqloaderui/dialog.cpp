@@ -31,18 +31,15 @@
 #include <qevent.h>
 namespace fs = std::filesystem;
 
-/// Check if filename is empty or still holds help text starting with [
+/// [text between square brackets] is show as tooltip/hint in some
+/// edits when user didn't type anything.
+/// Remove this tooltip text when present (then make empty)
 template<class TString>
 inline TString RemoveTipText(const TString &p_txt)
 {
     return p_txt[0] == '[' ? "" : p_txt;
 }
-/// Check if filename is empty or still holds help text starting with [
-template<class TString>
-inline bool IsEmptyOrTip(const TString &p_txt)
-{
-    return p_txt.empty() || p_txt[0] == '[';
-}
+
 
 // Make given QLineEdit black and normal font
 inline void MakeBlack(QLineEdit *p_line_edit)
