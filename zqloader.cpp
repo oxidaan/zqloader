@@ -53,6 +53,7 @@ public:
 
 
     /// Set normal filename (eg the top filename in the dialog)
+    /// p_zxfilename is first filename to load as in LOAD "filename"
     void SetNormalFilename(fs::path p_filename, const std::string& p_zxfilename)
     {
         m_normal_filename = std::move(p_filename);
@@ -66,6 +67,7 @@ public:
 
     /// Set and adds turbo filename eg the 2nd filename in the dialog.
     /// This adds all data as turbo blocks and then pulsers to m_spectrumloader.
+    /// p_zxfilename is first filename to load as in LOAD "filename"
     void SetTurboFilename(fs::path p_filename, const std::string& p_zxfilename)
     {
         if (!p_filename.empty() && p_filename.string()[0] != '[')
@@ -75,6 +77,14 @@ public:
         }
     }
 
+    void LoadFiles(const std::string& p_zxfilename)
+    { 
+        if (!FileIsZqLoader(m_normal_filename))
+        {
+            AddNormalSpeedFile(m_normal_filename, p_zxfilename);    // when p_filename emtpy makes it zqloader.tap
+        }
+        AddTurboSpeedFile(m_turbo_filename, p_zxfilename);
+    }
 
 
     /// Set output file to write (tzx or tap)
