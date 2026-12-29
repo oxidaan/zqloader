@@ -443,7 +443,7 @@ sense. It is basically just garbage. Sorry.
         }
         else
         {
-            throw std::runtime_error("Unknown file type for filename: " + p_filename.string() + " (extension not tap / tzx)");
+            throw std::runtime_error("Unknown file type for normal speed file: " + p_filename.string() + " (for the normal speed file the extension must be tap or tzx)");
         }
     }
 

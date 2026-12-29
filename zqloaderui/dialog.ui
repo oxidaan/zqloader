@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1073</width>
-    <height>680</height>
+    <width>1085</width>
+    <height>762</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -100,8 +100,8 @@
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>1045</width>
-            <height>534</height>
+            <width>1057</width>
+            <height>616</height>
            </rect>
           </property>
           <layout class="QGridLayout" name="gridLayout_3">
@@ -137,7 +137,8 @@
            <item row="1" column="2" colspan="5">
             <widget class="LineEdit" name="lineEditTurboFile">
              <property name="toolTip">
-              <string>Select a file to speed load here, a game for example.</string>
+              <string>Select a file to speed load here, a game for example.
+Must be a .tap, .tzx, .sna or .z80 file.</string>
              </property>
             </widget>
            </item>
@@ -208,7 +209,8 @@ If you enter *.wav or *.txt the * will be automatically replaced by the base nam
            <item row="0" column="2" colspan="5">
             <widget class="LineEdit" name="lineEditNormalFile">
              <property name="toolTip">
-              <string>Enter a file here that will be loaded at normal speed. Leave empty to use a version of ZQLoader.</string>
+              <string>Enter a file here that will be loaded at normal speed. Leave empty to use a version of ZQLoader.
+Must be a .tap or .tzx file.</string>
              </property>
             </widget>
            </item>
@@ -426,7 +428,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>738</width>
+            <width>1045</width>
             <height>740</height>
            </rect>
           </property>
@@ -994,8 +996,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>937</width>
-            <height>148</height>
+            <width>1057</width>
+            <height>616</height>
            </rect>
           </property>
           <layout class="QGridLayout" name="gridLayout_44">
@@ -1213,8 +1215,8 @@ li.checked::marker { content: &quot;\2612&quot;; }
            <rect>
             <x>0</x>
             <y>0</y>
-            <width>93</width>
-            <height>810</height>
+            <width>1045</width>
+            <height>534</height>
            </rect>
           </property>
           <layout class="QGridLayout" name="gridLayout_4">
@@ -1309,10 +1311,14 @@ li.checked::marker { content: &quot;\2612&quot;; }
   <tabstop>lineEditVolumeRight</tabstop>
   <tabstop>dialVolumeRight</tabstop>
   <tabstop>pushButtonTune</tabstop>
+  <tabstop>radioButtonPlayAudio</tabstop>
+  <tabstop>radioButtonWriteFile</tabstop>
   <tabstop>lineEditOutputFile</tabstop>
   <tabstop>pushButtonBrowseOutputFile</tabstop>
   <tabstop>pushButtonClean</tabstop>
+  <tabstop>pushButtonGo</tabstop>
   <tabstop>lineEditSampleRate</tabstop>
+  <tabstop>checkBoxCatchUp</tabstop>
   <tabstop>horizontalSliderSpeed</tabstop>
   <tabstop>lineEditWantedZeroCyclii</tabstop>
   <tabstop>lineEditZeroMax</tabstop>
@@ -1337,13 +1343,26 @@ li.checked::marker { content: &quot;\2612&quot;; }
   <tabstop>checkBoxFunAttribs</tabstop>
   <tabstop>comboBoxWhenDone</tabstop>
   <tabstop>lineEditUSR</tabstop>
-  <tabstop>textBrowserOutput</tabstop>
-  <tabstop>pushButtonGo</tabstop>
   <tabstop>pushButtonCalculate</tabstop>
+  <tabstop>textBrowserOutput</tabstop>
   <tabstop>tabWidget</tabstop>
   <tabstop>lineEditVideoFile</tabstop>
   <tabstop>lineEditImageDir</tabstop>
   <tabstop>pushButtonTest</tabstop>
+  <tabstop>scrollArea</tabstop>
+  <tabstop>scrollArea_2</tabstop>
+  <tabstop>scrollArea_4</tabstop>
+  <tabstop>checkBoxUseFloydSteinberg</tabstop>
+  <tabstop>radioButton64x24</tabstop>
+  <tabstop>pushButtonBrowseVideoFile</tabstop>
+  <tabstop>pushButtonBrowseImageDir</tabstop>
+  <tabstop>radioButton32x48</tabstop>
+  <tabstop>radioButton32x24</tabstop>
+  <tabstop>checkBoxUseGrayScale</tabstop>
+  <tabstop>checkBoxUAttrDarkLight</tabstop>
+  <tabstop>checkBoxSimpleColorDistance</tabstop>
+  <tabstop>checkBoxUseMagenta</tabstop>
+  <tabstop>scrollArea_3</tabstop>
  </tabstops>
  <resources/>
  <connections/>

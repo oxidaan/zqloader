@@ -857,7 +857,10 @@ private:
                                       ui->lineEditEndOfByteDelay->text().toInt());
         int io_init_value =  (ui->comboBoxBorderColor->currentIndex() & 0b00000111) |
                              (ui->checkBoxOutMic->isChecked() ? 0b00001000 : 0) |
-                             (ui->checkBoxOutEar->isChecked() ? 0b00010000 : 0);
+                             (ui->checkBoxOutEar->isChecked() ? 0b00010000 : 0) |
+                             0b10000000 |    //  set bit 7? see ***7)
+                             0;
+                    
 
         int io_xor_value =   (ui->lineEditBorderToggle->text().toInt() & 0b00000111) |
                              (ui->checkBoxToggleMic->isChecked() ? 0b00001000 : 0) |

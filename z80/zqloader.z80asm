@@ -639,7 +639,7 @@ BIT_LOOP_MAX+*:     ld D, ONE_MAX               // eg 12 can also be set from C+
     // ld A, C                    // to avoid Contended Input must have C bit 7 set ***7)
     in A,($FE)                  // bit 6 is ear
     xor C                       // detect change at ear (also reset carry)
-    and E                       // E=mask to keep ear 
+    and E                       // E=mask to keep ear (0b01000000)
     jr z, .wait_for_edge_loop2    
 
     // -- Once here: change seen --
