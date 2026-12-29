@@ -63,14 +63,20 @@ public:
     /// Set path/to/file to normal speed load (tzx,tap)
     /// When p_filename empty try to find zqloader.tap and use that.
     /// Eg top filename in dialog.
-    ZQLoader &SetNormalFilename(std::filesystem::path p_filename, const std::string &p_zxfilename = "");
+    ZQLoader &SetNormalFilename(std::filesystem::path p_filename);
 
     /// Set path/to/file to turboload (tzx,tap,z80,sna)
     /// Eg 2nd filename in dialog.
-    ZQLoader &SetTurboFilename(std::filesystem::path p_filename, const std::string &p_zxfilename = "");
+    ZQLoader &SetTurboFilename(std::filesystem::path p_filename);
+
+
+    ZQLoader &LoadFiles(const std::string &p_zx_tapename = "");
 
     /// Set output file; this makes action write_wav or write_tzx.
     ZQLoader &SetOutputFilename(std::filesystem::path p_filename, bool p_allow_overwrite);
+
+    /// Get output file; this is not necessarily the same as SetOutputFilename
+    /// because output file name can be auto-created from turbo file name
     std::filesystem::path GetOutputFilename() const;
 
     /// Set Volume (-100 -- 100).
@@ -107,12 +113,6 @@ public:
     // Then take 3.5Mhz.
     ZQLoader &SetUseStandaardSpeedForRom(bool p_to_what);
 
-    /// What to do (on Run/Start):
-    /// Play sound/ or write wav file/ or write tzx file.
-    ZQLoader& SetAction(Action p_what);
-
-    Action GetAction() const;
-
     /// Address where to put loader when loading snapshot or when overwriting BASIC.
     /// When <>0 always move loader to that location.
     ZQLoader &SetLoaderCopyTarget(uint16_t p_address);
@@ -129,11 +129,11 @@ public:
     ///  Reset, stop, wipe all added data (files)
     ZQLoader& Reset();
 
-    // Start/wait/stop 
-    ZQLoader& Run();
+    // Start (playing audio) not threaded or not.
+    ZQLoader& Play(bool p_threaded);
 
-    // Start threaded
-    ZQLoader& Start();
+    // Write tzx or wav file
+    ZQLoader& WriteFile();
 
     // Stop/abort sound thread
     ZQLoader& Stop();
@@ -188,8 +188,6 @@ public:
 
     static bool WriteTextToAttr(DataBlock &out_attr, const std::string &p_text, std::byte p_color, bool p_center, int p_col);
 
-    // File is a zqloader.tap file?
-    static bool FileIsZqLoader(std::filesystem::path p_filename);
 
 private:
     class Impl;

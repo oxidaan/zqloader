@@ -20,12 +20,8 @@
 #include "loaderparameters.h"       // LoaderParameters
 #include <bitset>
 #include <iostream>
+#include "tools.h"
 
-
-#define DONT_USE(somevar) \
-        (void) somevar;   \
-        class {} somevar; \
-        (void) somevar;
 
 #ifdef _MSC_VER
 #pragma warning(disable: 4458)
