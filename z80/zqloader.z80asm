@@ -180,9 +180,9 @@ next_block:
     // in(0xfe):  0  E  0  K  K  K  K  K    
     // out(0xfe): d  d  d  E !M  B  B  B    (->C)
     // Note: removed initializing edge at IN. Not really needed.
-IO_INIT_VALUE+*: ld C, 0b10001010 // ear zero border red 010 <-> 101 cyan + also set mic (and/or ear)
+IO_INIT_VALUE+*: ld C, 0b00001010 // ear zero border red 010 <-> 101 cyan + also set mic (and/or ear)
                                   // initialize c with result: 0E001010 see WAIT_FOR_EDGE #2
-                                  // TODO set bit 7? ***7)
+                                  // Can set bit 7? ***7)
 IO_XOR_VALUE+*: ld H, 0b01000111  // The C xor value, see WAIT_FOR_EDGE #3 so toggles border bits + last edge
                                   // so border xors between 010 (red) and 101 (cyan)
     ld E, 0b01000000              // EAR mask value after IN
@@ -499,7 +499,7 @@ LOAD_HEADER_PLUS_DATA:
 // Note value of B is not really relevant at first.
 try_again:
 wait_for_first_edge:     
-    ld A,$7F 	                // Read from port 0x7FFE, read SPACE to break
+    ld A,$7F 	                // Read from port 0x7FFE, read SPACE to break (or BF for enter)
     in A,($FE)                  // bit 0 is !SPACE. Note this IN is contended. Reading ENTER instead would not be so.
     rrca                        // check for key pressed, when C: no key
     ret nc

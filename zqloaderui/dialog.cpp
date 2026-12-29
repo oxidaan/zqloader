@@ -634,7 +634,7 @@ private:
 
             fs::path normal_filename = RemoveTipText(ui->lineEditNormalFile->text().toStdString());
             fs::path output_filename = RemoveTipText(ui->lineEditOutputFile->text().toStdString());
-            fs::path turbo_filename = RemoveTipText(ui->lineEditTurboFile->text().toStdString());
+            fs::path turbo_filename  = RemoveTipText(ui->lineEditTurboFile->text().toStdString());
 
             SetZqLoaderParameters();
 

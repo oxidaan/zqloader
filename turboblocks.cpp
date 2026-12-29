@@ -421,7 +421,7 @@ private:
         return adr;
     }
 
-    // Get location to copy loader to.
+    // Get location to copy loader to (0 means dont copy)
     // If not set before:
     //  If any block overlaps the loader at basic, set
     //  return spectrum::SCREEN_23RD as location to copy loader to.

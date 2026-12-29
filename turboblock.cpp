@@ -13,12 +13,9 @@
 
 TurboBlock::TurboBlock()
 {
-    GetHeader().m_length = 0;
-    GetHeader().m_load_address = 0;                     // where it initially loads payload, when 0 use load at basic buffer
-    GetHeader().m_dest_address = 0;                     // no copy so keep at m_load_address
+    GetHeader() = {};
     GetHeader().m_compression_type = CompressionType::none;
     GetHeader().m_after_block = AfterBlock::LoadNext; // assume more follow
-    GetHeader().m_clear_address = 0;
     GetHeader().m_checksum = 1;                     // checksum init val
 }
 

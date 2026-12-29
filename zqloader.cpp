@@ -185,8 +185,7 @@ public:
     void Play(bool p_threaded)
     {
         Check();
-        std::cout << GetLoaderParameters().GetDebugString() << '\n';      // "Duration of Zero / One ... etc
-        std::cout << "Estimated duration: " << GetEstimatedDuration().count() << "ms  (" << m_spectrumloader.GetDurationInTStates() << " TStates)" << std::endl;
+        ShowInfo();
         m_spectrumloader.SetOnDone([this]
         {
             OnDone();
@@ -207,14 +206,13 @@ public:
         }
     }
 
-    /// Run it (go pressed)
+    /// Write wav or tzx file (go pressed)
     void WriteFile()
     {
         auto outputfilename     = GetOutputFilename();
 
         Check();
-        std::cout << GetLoaderParameters().GetDebugString() << '\n';      // "Duration of Zero / One ... etc
-        std::cout << "Estimated duration: " << GetEstimatedDuration().count() << "ms  (" << m_spectrumloader.GetDurationInTStates() << " TStates)" << std::endl;
+        ShowInfo();
         m_start_time = std::chrono::steady_clock::now();      // to measure duration only
         std::ofstream filewrite = OpenFileToWrite(outputfilename, m_allow_overwrite);
         if(ToLower(outputfilename.extension().string()) == ".wav")
@@ -241,6 +239,7 @@ public:
             std::cout << "Written " << (outputfilename.is_absolute() ? outputfilename : std::filesystem::current_path() / outputfilename) << std::endl;
         }
     }
+
 
 
 
@@ -576,8 +575,8 @@ sense. It is basically just garbage. Sorry.
         if(FileIsZqLoader(m_normal_filename) && m_turbo_filename.empty() && !m_is_preloaded)
         {
             throw std::runtime_error(1 + &*R"(
-When using zqloader.tap a 2nd filename is needed indicating the program to be turboloaded. A game for example.
-This can be given at commandline or the 2nd filename at the dialog.
+When using zqloader as first file, a second filename is needed indicating the program to be turboloaded. A game for example.
+This can be given at commandline or the second filename at the dialog.
 Else the ZX Spectrum will not do anything after loading the turbo loader, except waiting.
 )");
         }
@@ -591,6 +590,19 @@ Please add a normal file and/or a turbo speed file.
         }
     }
 
+    // Show some info on std out.
+    void ShowInfo() const
+    {
+        if (FileIsZqLoader(m_normal_filename))
+        {
+            std::cout << GetLoaderParameters().GetDebugString() << '\n';      // "Duration of Zero / One ... etc
+        }
+        else
+        {
+            std::cout << "Using normal speed.\n";      // "Duration of Zero / One ... etc
+        }
+        std::cout << "Estimated duration: " << GetEstimatedDuration().count() << "ms  (" << m_spectrumloader.GetDurationInTStates() << " TStates)" << std::endl;
+    }
 
     // Determine output (wav/tzx) filename to write using earlier set action.
     // Can auto create output file name out-off earlier set turbo filename.

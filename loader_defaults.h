@@ -41,7 +41,7 @@ constexpr int one_duration                 = loader_tstates::bit_loop_duration +
 
 constexpr int end_of_byte_delay            = loader_tstates::end_of_byte_delay;  // 64, should not change
 
-constexpr int io_init_value                = 0b00001010;
+constexpr int io_init_value                = 0b00001010;            // Maybe set bit 7? see ***7)
 constexpr int io_xor_value                 = 0b01000111;
 
 constexpr int volume_left                  = 100;
