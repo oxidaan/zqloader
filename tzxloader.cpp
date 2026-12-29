@@ -30,7 +30,7 @@ TzxLoader& TzxLoader::Load(const fs::path &p_filename, const std::string &p_zxfi
     }
     try
     {
-        std::cout << "Loading tzx file " << p_filename << std::endl;
+        std::cout << "Loading tzx file: " << p_filename.string() << std::endl;
         Read(fileread, p_zxfilename);
         std::cout << "Done Loading tzx file.\n" << std::endl;
         //   MoveToLoader(p_loader);

@@ -103,12 +103,12 @@ SnapShotLoader& SnapShotLoader::Load(const fs::path &p_filename)
     {
         if(ToLower(p_filename.extension().string()) == ".z80")
         {
-//            std::cout << "Loading file Z80 snapshot file: " << p_filename << std::endl;
+//            std::cout << "Loading file Z80 snapshot file: " << p_filename.string() << std::endl;
             LoadZ80(fileread);
         }
         if(ToLower(p_filename.extension().string()) == ".sna")
         {
-//            std::cout << "Loading file sna snapshot file: " << p_filename << std::endl;
+//            std::cout << "Loading file sna snapshot file: " << p_filename.string() << std::endl;
             LoadSna(fileread);
         }
     }

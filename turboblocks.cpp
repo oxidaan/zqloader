@@ -55,7 +55,7 @@ public:
     /// Also loads symbol file (has same base name).
     void AddZqLoader(const std::filesystem::path& p_filename)
     {
-        std::cout << "Processing zqloader file: " << p_filename << " (normal speed)\n";
+        std::cout << "Processing zqloader file: " << p_filename.string() << " (normal speed)\n";
 
         fs::path filename_exp = p_filename;
         filename_exp.replace_extension("exp");          // zqloader48.exp or zqloader128.exp (symbols)

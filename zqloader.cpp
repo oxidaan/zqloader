@@ -226,7 +226,7 @@ public:
             {
                 throw std::runtime_error("Error writing file: " + outputfilename.string());
             }
-            std::cout << "Written " << (outputfilename.is_absolute() ? outputfilename : std::filesystem::current_path() / outputfilename) << " with size: " << wav_writer.GetSize() << " and duration: " << wav_writer.GetDuration().count() << "s" << std::endl;
+            std::cout << "Written " << (outputfilename.is_absolute() ? outputfilename : std::filesystem::current_path() / outputfilename).string() << " with size: " << wav_writer.GetSize() << " and duration: " << wav_writer.GetDuration().count() << "s" << std::endl;
         }
         else if(ToLower(outputfilename.extension().string()) == ".tzx")
         {
@@ -236,7 +236,7 @@ public:
             {
                 throw std::runtime_error("Error writing file: " + outputfilename.string());
             }
-            std::cout << "Written " << (outputfilename.is_absolute() ? outputfilename : std::filesystem::current_path() / outputfilename) << std::endl;
+            std::cout << "Written " << (outputfilename.is_absolute() ? outputfilename : std::filesystem::current_path() / outputfilename).string() << std::endl;
         }
     }
 
@@ -327,11 +327,10 @@ private:
     void WriteTzxFile(std::ostream& p_filewrite, bool p_how) const
     {
         std::cout << 1 + &*R"(
-<b>Warning: ZQLoader needs TZX 'GeneralizedDatablock' and that is a disaster! There are no tools out there that
-can reliably read them. Most simulators make a mess of it. Some accept it only at very low speed, other some simualors crash,
-some only accept it when there is a obvious error in the tzx file - doesn't make sense. 
-Also there are no tools than can play it back as sound. So writing a tzx file makes no
-sense. It is basically just garbage. Sorry.
+<b>Warning: ZQLoader needs TZX 'GeneralizedDatablock' and that is not widely supported! 
+There are currently no tools than can play it back as sound reliably. 
+Some simulators accept it but only at very low speed - when using a simulator there are easier ways to load a file anyway.
+ZQLoader itself can play it back though. Also it saves the loader settings (speed etc) into the tzx file itself.
 </b>)";
 
 
@@ -431,7 +430,7 @@ sense. It is basically just garbage. Sorry.
     // Should not be zqloader.
     void AddNormalSpeedFile(const fs::path &p_filename, const std::string &p_zxfilename)
     {
-        std::cout << "Processing normal speed file: " << p_filename << std::endl;
+        std::cout << "Processing normal speed file: " << p_filename.string() << std::endl;
         // filename is tap/tzx file to be normal loaded into the ZX Spectrum.
         if (ToLower(p_filename.extension().string()) == ".tap")
         {
@@ -466,18 +465,18 @@ sense. It is basically just garbage. Sorry.
     {
         if (ToLower(p_filename.extension().string()) == ".tap")
         {
-            std::cout << "Processing tap file: " << p_filename << " (turbo speed)" << std::endl;
+            std::cout << "Processing tap file: " << p_filename.string() << " (turbo speed)" << std::endl;
             AddFileToTurboBlocks<TapLoader>(p_filename, p_zxfilename);
         }
         else if (ToLower(p_filename.extension().string()) == ".tzx")
         {
-            std::cout << "Processing tzx file: " << p_filename << " (turbo speed)" << std::endl;
+            std::cout << "Processing tzx file: " << p_filename.string() << " (turbo speed)" << std::endl;
             AddFileToTurboBlocks<TzxLoader>(p_filename, p_zxfilename);
         }
         else if (ToLower(p_filename.extension().string()) == ".z80" ||
                  ToLower(p_filename.extension().string()) == ".sna")
         {
-            std::cout << "Processing snapshot file: " << p_filename << " (turbo speed)" << std::endl;
+            std::cout << "Processing snapshot file: " << p_filename.string() << " (turbo speed)" << std::endl;
             AddSnapshotToTurboBlocks(p_filename);
         }
         else if (ToLower(p_filename.extension().string()) == ".bin" ||

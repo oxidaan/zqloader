@@ -166,7 +166,7 @@ public:
     /// Alternate algorithm witten by Fredrick Meunier using p_sample_rate
     SpectrumLoader &WritePulsersAsTzx(std::ostream& p_filewrite, uint32_t p_sample_rate) const;
     /// Write the standby pulsers as tzx file to given stream
-    /// Classic algorithm - needs TState duration
+    /// Classic / compact algorithm.
     SpectrumLoader &WritePulsersAsTzx(std::ostream& p_filewrite) const;
 private:
 

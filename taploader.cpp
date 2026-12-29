@@ -81,7 +81,7 @@ TapLoader& TapLoader::Load(const fs::path &p_filename, const std::string &p_zxfi
     }
     try
     {
-        std::cout << "Loading file " << p_filename << std::endl;
+        std::cout << "Loading file: " << p_filename.string() << std::endl;
         Read(fileread, p_zxfilename);
         std::cout << std::endl;
     }

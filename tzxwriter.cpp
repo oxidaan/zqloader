@@ -298,7 +298,7 @@ void TzxWriter::WritePulsers(const Pulsers& p_pulsers, std::ostream& p_stream, u
 
 
 /// Write given Pulsers.
-/// Classic algorithm.
+/// Classic / compact algorithm.
 void TzxWriter::WritePulsers(const Pulsers& p_pulsers, std::ostream& p_stream,  Doublesec p_tstate_dur)
 {
     const Pulser *prevprev{};
