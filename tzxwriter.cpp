@@ -712,7 +712,7 @@ void TzxWriter::WriteAsZqLoaderTurboData(std::ostream &p_stream, const TonePulse
 
     generalized_data_block.totp  = leader_tone ? 2 : 1;               // a pilot + sync OR just a sync (then its the minisync)
     generalized_data_block.asp = 2;// leader_tone ? 2 : 1;            // #symbol defs. a symbol for pilot + sync OR just a sync (then its the minisync)
-                                                                 // For rtzx needs to be a power of 2.
+                                                                      // For rtzx needs to be a power of 2.
 
     if(!delay_after_byte)
     {
@@ -781,8 +781,8 @@ void TzxWriter::WriteAsZqLoaderTurboData(std::ostream &p_stream, const TonePulse
             DebugLog("\n| Prle: ");
             GeneralizedDataBlock::Prle prle {};
             prle.m_symbol      = BYTE(totp);
-            bool is_leader = ( totp == 0 && leader_tone);
-            prle.m_repetitions = WORD(is_leader ?
+            bool is_leader_tone = ( totp == 0 && leader_tone);
+            prle.m_repetitions = WORD(is_leader_tone ?
                                       leader_tone->GetMaxPulses() / leader_tone->GetPattern().size()
                                         : 1);
             WriteBinary(p_stream, prle);
