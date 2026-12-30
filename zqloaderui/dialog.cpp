@@ -830,8 +830,10 @@ private:
         ui->lineEditClock->setText(QString::number(p_loaderparameters.spectrum_clock));
 
 
-        ui->comboBoxLoaderLocation->setCurrentIndex(p_loaderparameters.loader_copy_start == 0 ? 0 : 2);     // automatic.
-        ui->lineEditLoaderAddress->setText(p_loaderparameters.loader_copy_start == 0 ? "" :
+        ui->comboBoxLoaderLocation->setCurrentIndex(
+                    p_loaderparameters.loader_copy_start == 0 ? 0 :
+                    p_loaderparameters.loader_copy_start == spectrum::screen::SCREEN_23RD ? 1 : 2);
+        ui->lineEditLoaderAddress->setText(ui->comboBoxLoaderLocation->currentIndex() != 2 ? "" :
                 QString::number(p_loaderparameters.loader_copy_start));
 
         ui->comboBoxWhenDone->setCurrentIndex(
